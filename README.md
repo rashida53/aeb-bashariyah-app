@@ -21,7 +21,7 @@ Portal for Anjuman-e-Burhani (Austin) Umoor Mawarid Bashariyah. Members log in w
 │       ├── pages/
 │       │   ├── user/          Login, Reset, GET_ME query
 │       │   ├── profile/       Profile page (landing page after login)
-│       │   ├── assign/        Assign page (HR_ADMIN): look up any household and set Niyaaz
+│       │   ├── assign/        Assign page (HR_ADMIN): look up any household and set Niyaaz and Sabeel
 │       │   └── its/           Image Tool: selfie to ITS photo
 │       │       ├── Its.js             Page flow: capture, checks, preview, download
 │       │       ├── components/        CameraCapture (live preview, outline, hints)
@@ -38,7 +38,7 @@ Portal for Anjuman-e-Burhani (Austin) Umoor Mawarid Bashariyah. Members log in w
 │   │   ├── Member.js          Login accounts (fmbDb, shared)
 │   │   ├── User.js            Community profiles (fmbDb, shared)
 │   │   ├── Download.js        One record per ITS photo download: { _id, user } (bashariyahDb)
-│   │   └── Profile.js         One record per household: { _id, user (unique), niyaaz: calendar | contribution | na } (bashariyahDb, collection `profile`)
+│   │   └── Profile.js         One record per household: { _id, user (unique), niyaaz: calendar | contribution | na, sabeel: full | partial | na } (bashariyahDb, collection `profile`)
 │   ├── schemas/               typeDefs + resolvers
 │   └── utils/auth.js          JWT sign/verify, GraphQL context and requireAuth middleware
 │
@@ -74,10 +74,10 @@ Logins are shared because `members` and `users` live in the FMB database. A pass
 | `resetPassword(its, hofIts, password)`               | Mutation | No   | Reset password (ITS + HOF check)|
 | `mohallaMembers`                                     | Query    | Yes  | Active household names in the member's zone |
 | `recordDownload`                                     | Mutation | Yes  | Log an ITS photo download for the logged-in household |
-| `myNiyaaz`                                           | Query    | Yes  | Logged-in household's Niyaaz (`na` if no record) |
-| `assignUsers`                                        | Query    | `HR_ADMIN` | Every household: id, name, HOF ITS, zone, active |
-| `userNiyaaz(userId)`                                 | Query    | `HR_ADMIN` | One household's Niyaaz |
-| `setNiyaaz(userId, niyaaz)`                          | Mutation | `HR_ADMIN` | Create or update that household's `profile` record |
+| `myAssignments`                                      | Query    | Yes  | Logged-in household's Niyaaz and Sabeel (`na` if no record, `student` for Mohalla 9) |
+| `assignUsers`                                        | Query    | `HR_ADMIN` | Active households outside Mohalla 9: id, name, HOF ITS, zone |
+| `userAssignments(userId)`                            | Query    | `HR_ADMIN` | One household's Niyaaz and Sabeel |
+| `setAssignments(userId, niyaaz, sabeel)`             | Mutation | `HR_ADMIN` | Create or update that household's `profile` record (refused for Mohalla 9) |
 
 ## ITS Photo Tool (`/photo`)
 
@@ -157,4 +157,4 @@ git push heroku main
 | `/reset`   | Reset   | Public        | Password reset           |
 | `/profile` | Profile | Authenticated | Logged-in member's name  |
 | `/photo`   | Its     | Authenticated | Image Tool: selfie to ITS photo (`/its` redirects here) |
-| `/assign`  | Assign  | `HR_ADMIN`    | Set a household's Niyaaz: Calendar Host, Contributor or Inactive |
+| `/assign`  | Assign  | `HR_ADMIN`    | Set a household's Niyaaz (Calendar Host, Contributor, Inactive) and Sabeel (Full, Partial, Inactive). Mohalla 9 is always Student and is not listed |

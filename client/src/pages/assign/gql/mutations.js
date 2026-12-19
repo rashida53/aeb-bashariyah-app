@@ -1,7 +1,10 @@
 import { gql } from '@apollo/client';
 
-export const SET_NIYAAZ = gql`
-    mutation setNiyaaz($userId: ID!, $niyaaz: Niyaaz!) {
-        setNiyaaz(userId: $userId, niyaaz: $niyaaz)
+export const SET_ASSIGNMENTS = gql`
+    mutation setAssignments($userId: ID!, $niyaaz: Niyaaz!, $sabeel: Sabeel!) {
+        setAssignments(userId: $userId, niyaaz: $niyaaz, sabeel: $sabeel) {
+            niyaaz
+            sabeel
+        }
     }
 `;

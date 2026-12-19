@@ -26,8 +26,11 @@ export const GET_MOHALLA = gql`
     }
 `;
 
-export const GET_MY_NIYAAZ = gql`
-    query myNiyaaz {
-        myNiyaaz
+export const GET_MY_ASSIGNMENTS = gql`
+    query myAssignments {
+        myAssignments {
+            niyaaz
+            sabeel
+        }
     }
 `;

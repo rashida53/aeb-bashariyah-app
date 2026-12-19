@@ -18,7 +18,7 @@ app.use(
     helmet({
         contentSecurityPolicy: process.env.NODE_ENV === 'production' && {
             directives: {
-                scriptSrc: ["'self'", "'wasm-unsafe-eval'", 'blob:', 'https://cdn.jsdelivr.net', 'https://staticimgly.com'],
+                scriptSrc: ["'self'", "'unsafe-eval'", "'wasm-unsafe-eval'", 'blob:', 'https://cdn.jsdelivr.net', 'https://staticimgly.com'],
                 connectSrc: ["'self'", 'blob:', 'data:', 'https://cdn.jsdelivr.net', 'https://storage.googleapis.com', 'https://staticimgly.com'],
                 imgSrc: ["'self'", 'data:', 'blob:'],
                 mediaSrc: ["'self'", 'blob:'],

@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { useMutation, useQuery } from '@apollo/client';
 import Nav from '../../components/Nav';
-import { NIYAAZ_OPTIONS, niyaazLabel } from '../../utils/niyaaz';
-import { GET_ASSIGN_USERS, GET_USER_NIYAAZ } from './gql/queries';
-import { SET_NIYAAZ } from './gql/mutations';
+import { ASSIGNMENT_FIELDS, DEFAULT_ASSIGNMENTS, assignmentLabel } from '../../utils/assignments';
+import { GET_ASSIGN_USERS, GET_USER_ASSIGNMENTS } from './gql/queries';
+import { SET_ASSIGNMENTS } from './gql/mutations';
 import './Assign.css';
 
 const MAX_RESULTS = 50;
@@ -12,25 +12,32 @@ const Assign = () => {
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedUser, setSelectedUser] = useState(null);
     const [showDropdown, setShowDropdown] = useState(false);
-    const [niyaaz, setNiyaaz] = useState('na');
+    const [values, setValues] = useState(DEFAULT_ASSIGNMENTS);
     const [savedMessage, setSavedMessage] = useState('');
     const [saveError, setSaveError] = useState('');
 
     const { data: usersData, loading: usersLoading, error: usersError } = useQuery(GET_ASSIGN_USERS);
     const users = usersData?.assignUsers || [];
 
-    const { data: niyaazData, loading: niyaazLoading } = useQuery(GET_USER_NIYAAZ, {
+    const { data: assignmentsData, loading: assignmentsLoading } = useQuery(GET_USER_ASSIGNMENTS, {
         variables: { userId: selectedUser?.userId || '' },
         skip: !selectedUser,
         fetchPolicy: 'network-only',
     });
-    const currentNiyaaz = niyaazData?.userNiyaaz;
+    const current = assignmentsData?.userAssignments;
 
-    const [saveNiyaaz, { loading: saving }] = useMutation(SET_NIYAAZ);
+    const [saveAssignments, { loading: saving }] = useMutation(SET_ASSIGNMENTS);
 
     useEffect(() => {
-        if (currentNiyaaz) setNiyaaz(currentNiyaaz);
-    }, [currentNiyaaz]);
+        if (current) {
+            setValues(Object.fromEntries(ASSIGNMENT_FIELDS.map((f) => [f.key, current[f.key]])));
+        }
+    }, [current]);
+
+    const setFieldValue = (key, value) => {
+        setValues((prev) => ({ ...prev, [key]: value }));
+        setSavedMessage('');
+    };
 
     const term = searchTerm.trim().toLowerCase();
     const filteredUsers = term
@@ -63,17 +70,20 @@ const Assign = () => {
         setSavedMessage('');
         setSaveError('');
         try {
-            const { data } = await saveNiyaaz({
-                variables: { userId: selectedUser.userId, niyaaz },
-                refetchQueries: [{ query: GET_USER_NIYAAZ, variables: { userId: selectedUser.userId } }],
+            const { data } = await saveAssignments({
+                variables: { userId: selectedUser.userId, ...values },
+                refetchQueries: [{ query: GET_USER_ASSIGNMENTS, variables: { userId: selectedUser.userId } }],
             });
-            setSavedMessage(`Saved: ${selectedUser.fullName} is now Niyaaz ${niyaazLabel(data.setNiyaaz)}.`);
+            const summary = ASSIGNMENT_FIELDS.map(
+                (f) => `${f.title} ${assignmentLabel(f.key, data.setAssignments[f.key])}`
+            ).join(' and ');
+            setSavedMessage(`Saved: ${selectedUser.fullName} is now ${summary}.`);
         } catch (err) {
             setSaveError(err.message.replace('GraphQL error: ', '') || 'Could not save. Please try again.');
         }
     };
 
-    const isUnchanged = !!currentNiyaaz && niyaaz === currentNiyaaz;
+    const isUnchanged = !!current && ASSIGNMENT_FIELDS.every((f) => values[f.key] === current[f.key]);
 
     return (
         <>
@@ -113,7 +123,6 @@ const Assign = () => {
                                                 <span className="assignOptionName">{u.fullName}</span>
                                                 <span className="assignOptionMeta">
                                                     {u.zone ? `Mohalla ${u.zone}` : ''}
-                                                    {!u.isActive && <span className="assignInactiveTag">Inactive account</span>}
                                                 </span>
                                             </div>
                                         ))
@@ -136,25 +145,27 @@ const Assign = () => {
                                 </span>
                             </div>
 
-                            <fieldset className="assignOptions" disabled={niyaazLoading || saving}>
-                                <legend>Niyaaz</legend>
-                                {NIYAAZ_OPTIONS.map((o) => (
-                                    <label key={o.value} className={`assignOption ${niyaaz === o.value ? 'selected' : ''}`}>
-                                        <input
-                                            type="radio"
-                                            name="niyaaz"
-                                            value={o.value}
-                                            checked={niyaaz === o.value}
-                                            onChange={() => {
-                                                setNiyaaz(o.value);
-                                                setSavedMessage('');
-                                            }}
-                                        />
-                                        <span>{o.label}</span>
-                                        {currentNiyaaz === o.value && <span className="assignCurrent">Current</span>}
-                                    </label>
-                                ))}
-                            </fieldset>
+                            {ASSIGNMENT_FIELDS.map((field) => (
+                                <fieldset key={field.key} className="assignOptions" disabled={assignmentsLoading || saving}>
+                                    <legend>{field.title}</legend>
+                                    {field.options.map((o) => (
+                                        <label
+                                            key={o.value}
+                                            className={`assignOption ${values[field.key] === o.value ? 'selected' : ''}`}
+                                        >
+                                            <input
+                                                type="radio"
+                                                name={field.key}
+                                                value={o.value}
+                                                checked={values[field.key] === o.value}
+                                                onChange={() => setFieldValue(field.key, o.value)}
+                                            />
+                                            <span>{o.label}</span>
+                                            {current?.[field.key] === o.value && <span className="assignCurrent">Current</span>}
+                                        </label>
+                                    ))}
+                                </fieldset>
+                            ))}
 
                             {saveError && <div className="formSubmitError">{saveError}</div>}
                             {savedMessage && <div className="assignSaved" role="status">{savedMessage}</div>}
@@ -163,7 +174,7 @@ const Assign = () => {
                                 type="button"
                                 className="btnPrimary"
                                 onClick={handleSave}
-                                disabled={niyaazLoading || saving || isUnchanged}
+                                disabled={assignmentsLoading || saving || isUnchanged}
                             >
                                 {saving ? 'Saving…' : 'Save'}
                             </button>

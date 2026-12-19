@@ -43,9 +43,20 @@ const toObjectId = (id) => {
     return new mongoose.Types.ObjectId(id);
 };
 
-const niyaazFor = async (userId) => {
-    const profile = await Profile.findOne({ user: userId }).select('niyaaz').lean();
-    return profile ? profile.niyaaz : 'na';
+const STUDENT_ZONE = '9';
+
+const STUDENT_ASSIGNMENTS = { niyaaz: 'student', sabeel: 'student' };
+
+const assignmentsFor = async (userId) => {
+    const user = await User.findById(userId).select('zone').lean();
+    if (user && String(user.zone) === STUDENT_ZONE) {
+        return STUDENT_ASSIGNMENTS;
+    }
+    const profile = await Profile.findOne({ user: userId }).select('niyaaz sabeel').lean();
+    return {
+        niyaaz: profile?.niyaaz || 'na',
+        sabeel: profile?.sabeel || 'na',
+    };
 };
 
 const resolvers = {
@@ -88,17 +99,17 @@ const resolvers = {
             return neighbours.map((n) => ({ userId: n._id, fullName: n.fullName }));
         },
 
-        myNiyaaz: async (parent, args, context) => {
+        myAssignments: async (parent, args, context) => {
             if (!context.user) {
                 throw new AuthenticationError('You must be logged in');
             }
-            return niyaazFor(toObjectId(context.user.userId));
+            return assignmentsFor(toObjectId(context.user.userId));
         },
 
         assignUsers: async (parent, args, context) => {
             await requireRole(context, 'HR_ADMIN');
 
-            const users = await User.find({})
+            const users = await User.find({ isActive: { $ne: false }, zone: { $ne: STUDENT_ZONE } })
                 .select('fullName hofIts zone isActive')
                 .collation({ locale: 'en', strength: 2 })
                 .sort({ fullName: 1 })
@@ -113,9 +124,9 @@ const resolvers = {
             }));
         },
 
-        userNiyaaz: async (parent, { userId }, context) => {
+        userAssignments: async (parent, { userId }, context) => {
             await requireRole(context, 'HR_ADMIN');
-            return niyaazFor(toObjectId(userId));
+            return assignmentsFor(toObjectId(userId));
         },
     },
 
@@ -129,22 +140,28 @@ const resolvers = {
             return true;
         },
 
-        setNiyaaz: async (parent, { userId, niyaaz }, context) => {
+        setAssignments: async (parent, { userId, niyaaz, sabeel }, context) => {
             await requireRole(context, 'HR_ADMIN');
 
             const id = toObjectId(userId);
-            const exists = await User.exists({ _id: id });
-            if (!exists) {
+            const user = await User.findById(id).select('zone').lean();
+            if (!user) {
                 throw new UserInputError('That user does not exist');
+            }
+            if (String(user.zone) === STUDENT_ZONE) {
+                throw new UserInputError('Mohalla 9 members are always Student');
+            }
+            if (niyaaz === 'student' || sabeel === 'student') {
+                throw new UserInputError('Student is only for Mohalla 9 members');
             }
 
             const profile = await Profile.findOneAndUpdate(
                 { user: id },
-                { $set: { niyaaz } },
+                { $set: { niyaaz, sabeel } },
                 { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true }
             ).lean();
 
-            return profile.niyaaz;
+            return { niyaaz: profile.niyaaz, sabeel: profile.sabeel };
         },
 
         login: async (parent, { email, password }) => {

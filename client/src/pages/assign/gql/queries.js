@@ -7,13 +7,15 @@ export const GET_ASSIGN_USERS = gql`
             fullName
             hofIts
             zone
-            isActive
         }
     }
 `;
 
-export const GET_USER_NIYAAZ = gql`
-    query userNiyaaz($userId: ID!) {
-        userNiyaaz(userId: $userId)
+export const GET_USER_ASSIGNMENTS = gql`
+    query userAssignments($userId: ID!) {
+        userAssignments(userId: $userId) {
+            niyaaz
+            sabeel
+        }
     }
 `;

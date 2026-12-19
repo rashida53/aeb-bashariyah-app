@@ -32,6 +32,19 @@ enum Niyaaz {
     calendar
     contribution
     na
+    student
+}
+
+enum Sabeel {
+    full
+    partial
+    na
+    student
+}
+
+type Assignments {
+    niyaaz: Niyaaz!
+    sabeel: Sabeel!
 }
 
 type AssignUser {
@@ -50,16 +63,16 @@ type MohallaMember {
 type Query {
     me: LoggedInUser
     mohallaMembers: [MohallaMember]
-    myNiyaaz: Niyaaz!
+    myAssignments: Assignments!
     assignUsers: [AssignUser]
-    userNiyaaz(userId: ID!): Niyaaz!
+    userAssignments(userId: ID!): Assignments!
 }
 
 type Mutation {
     login(email: String!, password: String!): Auth
     resetPassword(password: String!, its: String!, hofIts: String!): Member
     recordDownload: Boolean
-    setNiyaaz(userId: ID!, niyaaz: Niyaaz!): Niyaaz!
+    setAssignments(userId: ID!, niyaaz: Niyaaz!, sabeel: Sabeel!): Assignments!
 }
 `;
 
