@@ -1,5 +1,5 @@
 const mongoose = require('mongoose');
-const { Member, User, Download, Profile } = require('../models');
+const { Member, User, Download, Profile, Miqaat, Rsvp } = require('../models');
 const { signToken } = require('../utils/auth');
 const { AuthenticationError, ForbiddenError, UserInputError } = require('apollo-server-express');
 
@@ -44,6 +44,7 @@ const toObjectId = (id) => {
 };
 
 const STUDENT_ZONE = '9';
+const RECENT_MIQAAT_COUNT = 10;
 
 const STUDENT_ASSIGNMENTS = { niyaaz: 'student', sabeel: 'student' };
 
@@ -97,6 +98,36 @@ const resolvers = {
                 .lean();
 
             return neighbours.map((n) => ({ userId: n._id, fullName: n.fullName }));
+        },
+
+        myMiqaatRsvps: async (parent, args, context) => {
+            if (!context.user) {
+                throw new AuthenticationError('You must be logged in');
+            }
+
+            const userId = toObjectId(context.user.userId);
+            const miqaats = await Miqaat.find({ date: { $lte: new Date() } })
+                .select('title date hijriDate')
+                .sort({ date: -1 })
+                .limit(RECENT_MIQAAT_COUNT)
+                .lean();
+
+            const rsvps = await Rsvp.find({ user: userId, miqaat: { $in: miqaats.map((m) => m._id) } })
+                .select('miqaat adults children')
+                .lean();
+            const attending = new Set(
+                rsvps
+                    .filter((r) => (Number(r.adults) || 0) + (Number(r.children) || 0) > 0)
+                    .map((r) => String(r.miqaat))
+            );
+
+            return miqaats.map((m) => ({
+                miqaatId: m._id,
+                title: m.title,
+                date: m.date ? m.date.toISOString() : null,
+                hijriDate: m.hijriDate || null,
+                rsvp: attending.has(String(m._id)),
+            }));
         },
 
         myAssignments: async (parent, args, context) => {

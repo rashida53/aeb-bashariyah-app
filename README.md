@@ -73,6 +73,7 @@ Logins are shared because `members` and `users` live in the FMB database. A pass
 | `login(email, password)`                             | Mutation | No   | Authenticate, returns JWT       |
 | `resetPassword(its, hofIts, password)`               | Mutation | No   | Reset password (ITS + HOF check)|
 | `mohallaMembers`                                     | Query    | Yes  | Active household names in the member's zone |
+| `myMiqaatRsvps`                                      | Query    | Yes  | Last 10 past miqaats (newest first) with whether the household RSVP'd (adults + children > 0) |
 | `recordDownload`                                     | Mutation | Yes  | Log an ITS photo download for the logged-in household |
 | `myAssignments`                                      | Query    | Yes  | Logged-in household's Niyaaz and Sabeel (`na` if no record, `student` for Mohalla 9) |
 | `assignUsers`                                        | Query    | `HR_ADMIN` | Active households outside Mohalla 9: id, name, HOF ITS, zone |

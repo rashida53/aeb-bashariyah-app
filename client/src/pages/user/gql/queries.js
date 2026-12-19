@@ -26,6 +26,18 @@ export const GET_MOHALLA = gql`
     }
 `;
 
+export const GET_MY_MIQAAT_RSVPS = gql`
+    query myMiqaatRsvps {
+        myMiqaatRsvps {
+            miqaatId
+            title
+            date
+            hijriDate
+            rsvp
+        }
+    }
+`;
+
 export const GET_MY_ASSIGNMENTS = gql`
     query myAssignments {
         myAssignments {

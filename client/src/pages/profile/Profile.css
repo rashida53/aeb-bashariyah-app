@@ -122,3 +122,47 @@
   background-color: #eeeeee;
   color: #616161;
 }
+
+.miqaatTable {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.miqaatTable th {
+  text-align: left;
+  font-size: 14px;
+  color: var(--color-accent-text);
+  padding: 0 0 8px;
+  border-bottom: 1px solid #eee;
+}
+
+.miqaatTable th:last-child,
+.miqaatTable td:last-child {
+  text-align: right;
+  width: 1%;
+  white-space: nowrap;
+}
+
+.miqaatTable td {
+  padding: 12px 0;
+  border-bottom: 1px solid #eee;
+  vertical-align: middle;
+}
+
+.miqaatTable tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.miqaatTitle {
+  display: block;
+  font-size: 16px;
+  color: #333;
+  overflow-wrap: anywhere;
+}
+
+.miqaatDate {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  color: #777;
+}

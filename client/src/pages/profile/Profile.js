@@ -1,13 +1,24 @@
 import React from 'react';
 import { useQuery } from '@apollo/client';
 import Nav from '../../components/Nav';
-import { GET_ME, GET_MOHALLA, GET_MY_ASSIGNMENTS } from '../user/gql/queries';
+import { GET_ME, GET_MOHALLA, GET_MY_ASSIGNMENTS, GET_MY_MIQAAT_RSVPS } from '../user/gql/queries';
 import { ASSIGNMENT_FIELDS, assignmentBadge } from '../../utils/assignments';
 import './Profile.css';
+
+const formatMiqaatDate = (iso) =>
+    iso
+        ? new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
+        : '';
 
 const Profile = () => {
     const { data, loading } = useQuery(GET_ME);
     const { data: mohallaData, loading: mohallaLoading, error: mohallaError } = useQuery(GET_MOHALLA);
+    const {
+        data: rsvpData,
+        loading: rsvpLoading,
+        error: rsvpError,
+    } = useQuery(GET_MY_MIQAAT_RSVPS, { fetchPolicy: 'cache-and-network' });
+    const miqaatRsvps = rsvpData?.myMiqaatRsvps || [];
     const { data: assignmentsData } = useQuery(GET_MY_ASSIGNMENTS, { fetchPolicy: 'cache-and-network' });
     const assignments = assignmentsData?.myAssignments;
 
@@ -75,6 +86,44 @@ const Profile = () => {
                                 })}
                             </div>
                         </>
+                    )}
+                </div>
+
+                <div className="card">
+                    <div className="mohallaHeader">
+                        <h4>Miqaats</h4>
+                    </div>
+
+                    {rsvpLoading && !rsvpData && <p>Loading...</p>}
+                    {rsvpError && <p className="formError">Could not load recent miqaats. Refresh to try again.</p>}
+                    {!rsvpLoading && !rsvpError && miqaatRsvps.length === 0 && (
+                        <p className="mohallaEmpty">No miqaats yet.</p>
+                    )}
+
+                    {miqaatRsvps.length > 0 && (
+                        <table className="miqaatTable">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Miqaat</th>
+                                    <th scope="col">RSVP</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {miqaatRsvps.map((m) => (
+                                    <tr key={m.miqaatId}>
+                                        <td>
+                                            <span className="miqaatTitle">{m.title}</span>
+                                            {m.date && <span className="miqaatDate">{formatMiqaatDate(m.date)}</span>}
+                                        </td>
+                                        <td>
+                                            <span className={`statusBadge ${m.rsvp ? 'active' : 'inactive'}`}>
+                                                {m.rsvp ? 'Yes' : 'No'}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
                     )}
                 </div>
 

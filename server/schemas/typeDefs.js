@@ -55,6 +55,14 @@ type AssignUser {
     isActive: Boolean
 }
 
+type MiqaatRsvp {
+    miqaatId: ID!
+    title: String
+    date: String
+    hijriDate: String
+    rsvp: Boolean!
+}
+
 type MohallaMember {
     userId: ID!
     fullName: String!
@@ -63,6 +71,7 @@ type MohallaMember {
 type Query {
     me: LoggedInUser
     mohallaMembers: [MohallaMember]
+    myMiqaatRsvps: [MiqaatRsvp]
     myAssignments: Assignments!
     assignUsers: [AssignUser]
     userAssignments(userId: ID!): Assignments!
