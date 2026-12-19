@@ -270,3 +270,10 @@
   gap: 8px;
   margin-bottom: 20px;
 }
+
+.itsErrorDetail {
+  margin: 0 0 16px;
+  font-size: 0.8rem;
+  color: #6b6b6b;
+  word-break: break-word;
+}

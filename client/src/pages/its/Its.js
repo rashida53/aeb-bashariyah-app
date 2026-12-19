@@ -27,6 +27,7 @@ const Its = () => {
     const [problems, setProblems] = useState([]);
     const [original, setOriginal] = useState(null);
     const [result, setResult] = useState(null);
+    const [errorDetail, setErrorDetail] = useState('');
     const [recordDownload] = useMutation(RECORD_DOWNLOAD);
 
     const onDownload = () => {
@@ -60,6 +61,8 @@ const Its = () => {
         setProblems([]);
         setResult(null);
         setProgress('');
+        setErrorDetail('');
+        let phase = 'Preparing image';
 
         const working = downscaleCanvas(sourceCanvas, spec.workingMaxDimensionPx);
         setOriginal(working.toDataURL('image/jpeg', 0.9));
@@ -70,13 +73,16 @@ const Its = () => {
                 return reject(['This looks like a black and white photo. ITS needs a color photo.']);
             }
 
+            phase = 'Loading face check';
             const landmarker = await loadFaceLandmarker();
+            phase = 'Checking face';
             const analysis = analyzeFace(landmarker, working, spec);
             if (!analysis.ok) {
                 return reject(analysis.problems);
             }
 
             setStep('background');
+            phase = 'Removing background';
             const inputBlob = await canvasToBlob(working, 'image/png');
             const cutoutBlob = await removeImageBackground(inputBlob, spec.backgroundRemovalModel, (key, current, total) => {
                 if (key.startsWith('fetch') && total > 0) {
@@ -87,6 +93,7 @@ const Its = () => {
             });
             setProgress('');
 
+            phase = 'Reading background result';
             let cutoutCanvas = await blobToCanvas(cutoutBlob);
             let uploadBlob = cutoutBlob;
             if (cutoutCanvas.width !== working.width || cutoutCanvas.height !== working.height) {
@@ -104,6 +111,7 @@ const Its = () => {
             }
 
             setStep('server');
+            phase = 'Uploading to server';
             const form = new FormData();
             form.append('cropBox', JSON.stringify(crop.cropBox));
             form.append('photo', uploadBlob, 'cutout.png');
@@ -127,6 +135,9 @@ const Its = () => {
             setStep(null);
             setStage('result');
         } catch (err) {
+            const message = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+            console.error(phase, err);
+            setErrorDetail(`${phase} - ${message}`);
             reject([
                 'Something went wrong while preparing your photo. Check your internet connection and try again.',
             ]);
@@ -144,6 +155,7 @@ const Its = () => {
         setProblems([]);
         setResult(null);
         setOriginal(null);
+        setErrorDetail('');
     };
 
     const startCamera = () => {
@@ -225,6 +237,7 @@ const Its = () => {
                                 <li key={p}>{p}</li>
                             ))}
                         </ul>
+                        {errorDetail && <p className="itsErrorDetail">Details: {errorDetail}</p>}
                         <div className="itsActions">
                             <button type="button" className="btnPrimary" onClick={retake}>
                                 Retake
