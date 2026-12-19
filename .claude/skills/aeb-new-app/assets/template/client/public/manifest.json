@@ -1,0 +1,15 @@
+{
+  "short_name": "__UMOOR_NAME__",
+  "name": "Umoor __UMOOR_NAME__ Austin",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ],
+  "start_url": ".",
+  "display": "standalone",
+  "theme_color": "__COLOR_PRIMARY__",
+  "background_color": "__COLOR_PRIMARY__"
+}
