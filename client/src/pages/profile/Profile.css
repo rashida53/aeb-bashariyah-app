@@ -128,15 +128,6 @@
   border-collapse: collapse;
 }
 
-.miqaatTable th {
-  text-align: left;
-  font-size: 14px;
-  color: var(--color-accent-text);
-  padding: 0 0 8px;
-  border-bottom: 1px solid #eee;
-}
-
-.miqaatTable th:last-child,
 .miqaatTable td:last-child {
   text-align: right;
   width: 1%;

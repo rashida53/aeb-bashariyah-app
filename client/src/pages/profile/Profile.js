@@ -91,7 +91,7 @@ const Profile = () => {
 
                 <div className="card">
                     <div className="mohallaHeader">
-                        <h4>Miqaats</h4>
+                        <h4>Your RSVP for Last 10 Miqaats</h4>
                     </div>
 
                     {rsvpLoading && !rsvpData && <p>Loading...</p>}
@@ -102,12 +102,6 @@ const Profile = () => {
 
                     {miqaatRsvps.length > 0 && (
                         <table className="miqaatTable">
-                            <thead>
-                                <tr>
-                                    <th scope="col">Miqaat</th>
-                                    <th scope="col">RSVP</th>
-                                </tr>
-                            </thead>
                             <tbody>
                                 {miqaatRsvps.map((m) => (
                                     <tr key={m.miqaatId}>
