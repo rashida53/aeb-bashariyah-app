@@ -8,6 +8,7 @@ export const LOGIN_USER = gql`
                 userId
                 userFullName
                 userZone
+                userSpouseName
                 memberId
                 memberFullName
                 memberEmail

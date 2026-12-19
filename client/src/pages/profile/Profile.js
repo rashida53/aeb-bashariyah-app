@@ -1,23 +1,91 @@
 import React from 'react';
 import { useQuery } from '@apollo/client';
 import Nav from '../../components/Nav';
-import { GET_ME } from '../user/gql/queries';
+import { GET_ME, GET_MOHALLA } from '../user/gql/queries';
+import './Profile.css';
 
 const Profile = () => {
     const { data, loading } = useQuery(GET_ME);
+    const { data: mohallaData, loading: mohallaLoading, error: mohallaError } = useQuery(GET_MOHALLA);
+
+    const me = data?.me;
+    const households = mohallaData?.mohallaMembers || [];
+
+    const sameName = (a, b) => !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
+    const isHof = !!me && me.memberIts === me.memberHof;
+    const spouseName = isHof
+        ? me?.userSpouseName
+        : sameName(me?.memberFullName, me?.userSpouseName)
+            ? me?.userFullName
+            : null;
+    const isFmbActive = (me?.roles || []).includes('FMB_USER');
 
     return (
         <>
             <Nav />
             <div className="pageContainer">
                 <h1>Profile</h1>
+
+                <div className="card profileCard">
+                    {loading ? (
+                        <p>Loading...</p>
+                    ) : (
+                        <>
+                            <div className="profileHeader">
+                                <h3 className="profileName">{me?.memberFullName}</h3>
+                            </div>
+
+                            <div className="profileDetails">
+                                {spouseName && (
+                                    <div className="detailRow">
+                                        <label>Spouse</label>
+                                        <span className="detailValue">{spouseName}</span>
+                                    </div>
+                                )}
+                                <div className="detailRow">
+                                    <label>Mohalla</label>
+                                    <span className="detailValue">{me?.userZone}</span>
+                                </div>
+                                <div className="detailRow">
+                                    <label>Faiz ul Mawaid al Burhaniyah</label>
+                                    <span className={`statusBadge ${isFmbActive ? 'active' : 'inactive'}`}>
+                                        {isFmbActive ? 'Active' : 'Inactive'}
+                                    </span>
+                                </div>
+                            </div>
+                        </>
+                    )}
+                </div>
+
                 <div className="card">
-                    <div className="detailRow">
-                        <label>Full Name</label>
-                        <span className="detailValue">
-                            {loading ? 'Loading...' : data?.me?.memberFullName}
-                        </span>
+                    <div className="mohallaHeader">
+                        <h4>Mohalla</h4>
+                        {!mohallaLoading && !mohallaError && (
+                            <span className="mohallaCount">
+                                {households.length} {households.length === 1 ? 'household' : 'households'}
+                            </span>
+                        )}
                     </div>
+
+                    {mohallaLoading && <p>Loading...</p>}
+                    {mohallaError && <p className="formError">Could not load your mohalla. Refresh to try again.</p>}
+                    {!mohallaLoading && !mohallaError && households.length === 0 && (
+                        <p className="mohallaEmpty">No other households are listed in your mohalla yet.</p>
+                    )}
+
+                    {households.length > 0 && (
+                        <ul className="mohallaList">
+                            {households.map((h) => {
+                                const isMine = h.userId === me?.userId;
+                                return (
+                                    <li key={h.userId} className={isMine ? 'mine' : ''}>
+                                        <span className="mohallaName">{h.fullName}</span>
+                                        {isMine && <span className="mohallaYou">You</span>}
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    )}
                 </div>
             </div>
         </>

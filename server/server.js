@@ -2,13 +2,33 @@ require('dotenv').config({ path: require('path').join(__dirname, '../.env') });
 require('dotenv').config();
 const express = require('express');
 const path = require('path');
+const helmet = require('helmet');
 const { ApolloServer } = require('apollo-server-express');
 const { typeDefs, resolvers } = require('./schemas');
 const { authMiddleware } = require('./utils/auth');
+const photoRouter = require('./routes/photo');
 require('./config/connection');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
+
+app.set('trust proxy', 1);
+
+app.use(
+    helmet({
+        contentSecurityPolicy: process.env.NODE_ENV === 'production' && {
+            directives: {
+                scriptSrc: ["'self'", "'wasm-unsafe-eval'", 'blob:', 'https://cdn.jsdelivr.net', 'https://staticimgly.com'],
+                connectSrc: ["'self'", 'blob:', 'data:', 'https://cdn.jsdelivr.net', 'https://storage.googleapis.com', 'https://staticimgly.com'],
+                imgSrc: ["'self'", 'data:', 'blob:'],
+                mediaSrc: ["'self'", 'blob:'],
+                workerSrc: ["'self'", 'blob:'],
+                styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+                fontSrc: ["'self'", 'https://fonts.gstatic.com'],
+            },
+        },
+    })
+);
 
 const server = new ApolloServer({
     typeDefs,
@@ -30,6 +50,8 @@ app.use(express.urlencoded({ extended: false }));
 app.use(express.json());
 
 app.get('/healthz', (req, res) => res.json({ ok: true }));
+
+app.use('/api', photoRouter);
 
 const startApolloServer = async () => {
     await server.start();

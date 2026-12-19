@@ -11,6 +11,7 @@ type LoggedInUser {
     userId: ID
     userFullName: String!
     userZone: String!
+    userSpouseName: String
     memberId: ID
     memberFullName: String!
     memberEmail: String!
@@ -27,8 +28,14 @@ type Member {
     hofIts: String!
 }
 
+type MohallaMember {
+    userId: ID!
+    fullName: String!
+}
+
 type Query {
     me: LoggedInUser
+    mohallaMembers: [MohallaMember]
 }
 
 type Mutation {

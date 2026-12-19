@@ -8,6 +8,7 @@ Portal for Anjuman-e-Burhani (Austin) Umoor Mawarid Bashariyah. Members log in w
 - **Backend:** Express, Apollo Server Express (GraphQL), Mongoose 8
 - **Database:** MongoDB (two connections)
 - **Auth:** JWT (30-day expiry), bcrypt password hashing
+- **ITS photo tool:** MediaPipe FaceLandmarker and IMG.LY background removal in the browser; sharp, multer, helmet and express-rate-limit on the server
 
 ## Project Structure
 
@@ -20,17 +21,23 @@ Portal for Anjuman-e-Burhani (Austin) Umoor Mawarid Bashariyah. Members log in w
 │       ├── pages/
 │       │   ├── user/          Login, Reset, GET_ME query
 │       │   ├── profile/       Profile page (landing page after login)
-│       │   └── its/           ITS (Image Tool) page
+│       │   └── its/           Image Tool: selfie to ITS photo
+│       │       ├── Its.js             Page flow: capture, checks, preview, download
+│       │       ├── components/        CameraCapture (live preview, outline, hints)
+│       │       └── lib/               faceCheck, backgroundRemoval, cropBox, imageUtils
 │       └── utils/             PrivateRoute, auth helpers
 │
 ├── server/
 │   ├── server.js              Express + Apollo setup, port 3001
 │   ├── config/connection.js   Two Mongoose connections (fmbDb, bashariyahDb)
+│   ├── config/itsSpec.js      ITS photo rules, shared with the client via GET /api/its-spec
+│   ├── routes/photo.js        GET /api/its-spec, POST /api/process-photo
+│   ├── services/imagePipeline.js  Crop, grey background, resize, JPEG compression
 │   ├── models/
 │   │   ├── Member.js          Login accounts (fmbDb, shared)
 │   │   └── User.js            Community profiles (fmbDb, shared)
 │   ├── schemas/               typeDefs + resolvers
-│   └── utils/auth.js          JWT sign/verify middleware
+│   └── utils/auth.js          JWT sign/verify, GraphQL context and requireAuth middleware
 │
 ├── Procfile                   Heroku process definition
 └── package.json               Root scripts (develop, build, install, heroku-postbuild)
@@ -63,6 +70,32 @@ Logins are shared because `members` and `users` live in the FMB database. A pass
 | `login(email, password)`                             | Mutation | No   | Authenticate, returns JWT       |
 | `resetPassword(its, hofIts, password)`               | Mutation | No   | Reset password (ITS + HOF check)|
 
+## ITS Photo Tool (`/photo`)
+
+Turns a selfie or an uploaded photo into an ITS passport photo, following the official instructions:
+25 &times; 30 mm at 300 DPI (295 &times; 354 px), grey background, head about 85% of the photo, color, full face, eyes open, facing the camera, at most 500 KB.
+
+**In the browser** (so the server stays small):
+1. Capture with the front camera (mirrored live preview with a head-and-shoulders outline and live hints), or upload a JPEG/PNG/WebP.
+2. Downscale to 1280 px and reject black and white photos.
+3. MediaPipe FaceLandmarker checks for exactly one face, both eyes open (eye aspect ratio), and head yaw, pitch and roll within limits.
+4. IMG.LY removes the background (`isnet_fp16`). The first run downloads about 100 MB of model and runtime from `staticimgly.com`, which the browser then caches.
+5. The crop is measured from the cut-out: from the top of the topi/rida to the chin is 85% of the photo height, with 4% space above and the face centered. Photos where the topi/rida touches the top edge, or the chin is near the bottom, are rejected with a retake hint.
+
+**On the server** (`POST /api/process-photo`, login required, 20 requests per 15 minutes per IP):
+1. multer reads the cut-out PNG into memory (10 MB limit, no disk writes).
+2. sharp auto-orients, re-checks color, crops (padding with transparency where the crop runs past the edge), resizes with Lanczos3 and flattens onto `#D3D3D3`.
+3. A binary search over JPEG quality 40&ndash;95 (mozjpeg, 7 tries) keeps the highest quality at or under 500 KB. The output carries no camera or GPS metadata, only the 300 DPI setting.
+4. The response is JSON: a base64 JPEG plus width, height, size, quality, DPI and background color.
+
+Spectacle glare, flash shadows and kurta/rida color can't be checked reliably by software, so the page shows them as a checklist.
+
+All rules live in `server/config/itsSpec.js`. To cut the first-time download to about 56 MB, set `backgroundRemovalModel` to `isnet_quint8` there.
+
+**Licenses:** `@imgly/background-removal` is AGPL-3.0, which requires the app's source to be available to its users. The repo is public. MediaPipe and sharp are Apache-2.0, and the rest is MIT.
+
+**Testing locally:** the camera needs HTTPS or `localhost`, so test the camera on a phone against the Heroku URL. Upload works anywhere.
+
 ## Environment Variables
 
 Copy `.env.example` to `server/.env` (gitignored). Locally it points at the stage databases, the same way the FMB and Clearance apps do:
@@ -87,6 +120,13 @@ npm run develop      # server on :3001, client on :3000
 
 All `.npmrc` files point at the public npm registry (`https://registry.npmjs.org/`).
 
+### REST
+
+| Route                      | Auth | Description                                   |
+|----------------------------|------|-----------------------------------------------|
+| `GET /api/its-spec`        | No   | ITS photo rules used by the client            |
+| `POST /api/process-photo`  | Yes  | `photo` (PNG cut-out) + `cropBox` JSON &rarr; ITS JPEG |
+
 ## Deploying to Heroku
 
 ```bash
@@ -98,7 +138,7 @@ heroku config:set NODE_ENV=production \
 git push heroku main
 ```
 
-`heroku-postbuild` builds the React client. Express then serves `client/build` and redirects HTTP to HTTPS.
+`heroku-postbuild` builds the React client. Express then serves `client/build` and redirects HTTP to HTTPS. In production, helmet sends a content security policy that allows only the CDNs the photo tool needs (`cdn.jsdelivr.net`, `storage.googleapis.com`, `staticimgly.com`) and Google Fonts. `.slugignore` leaves docs and the `.claude` folder out of the slug. Image work is in memory, and sharp runs with its cache off and one thread, so a Basic dyno is enough.
 
 ## Frontend Routes
 
@@ -107,4 +147,4 @@ git push heroku main
 | `/login`   | Login   | Public        | Log in                   |
 | `/reset`   | Reset   | Public        | Password reset           |
 | `/profile` | Profile | Authenticated | Logged-in member's name  |
-| `/its`     | Its     | Authenticated | Image Tool (placeholder) |
+| `/photo`   | Its     | Authenticated | Image Tool: selfie to ITS photo (`/its` redirects here) |

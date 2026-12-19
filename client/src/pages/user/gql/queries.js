@@ -6,12 +6,22 @@ export const GET_ME = gql`
             userId
             userFullName
             userZone
+            userSpouseName
             memberId
             memberFullName
             memberEmail
             memberIts
             memberHof
             roles
+        }
+    }
+`;
+
+export const GET_MOHALLA = gql`
+    query mohallaMembers {
+        mohallaMembers {
+            userId
+            fullName
         }
     }
 `;

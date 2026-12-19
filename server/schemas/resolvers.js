@@ -6,6 +6,7 @@ const buildLoggedInUser = (member, user) => ({
     userId: user._id,
     userFullName: user.fullName,
     userZone: user.zone,
+    userSpouseName: user.spouseName || null,
     memberId: member._id,
     memberFullName: member.fullName,
     memberEmail: member.email,
@@ -33,6 +34,25 @@ const resolvers = {
             }
 
             return buildLoggedInUser(member, user);
+        },
+
+        mohallaMembers: async (parent, args, context) => {
+            if (!context.user) {
+                throw new AuthenticationError('You must be logged in');
+            }
+
+            const user = await User.findOne({ _id: context.user.userId });
+            if (!user) {
+                throw new AuthenticationError('User not found');
+            }
+
+            const neighbours = await User.find({ zone: user.zone, isActive: { $ne: false } })
+                .select('fullName')
+                .collation({ locale: 'en', strength: 2 })
+                .sort({ fullName: 1 })
+                .lean();
+
+            return neighbours.map((n) => ({ userId: n._id, fullName: n.fullName }));
         },
     },
 

@@ -52,13 +52,14 @@ function App() {
             }
           />
           <Route
-            path="/its"
+            path="/photo"
             element={
               <PrivateRoute>
                 <Its />
               </PrivateRoute>
             }
           />
+          <Route path="/its" element={<Navigate to="/photo" replace />} />
           <Route path="*" element={<Navigate to="/profile" />} />
         </Routes>
         </Suspense>

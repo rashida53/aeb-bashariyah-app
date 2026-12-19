@@ -34,7 +34,7 @@ export default function Nav() {
                             <Link to="/profile" onClick={closeMenu}>Profile</Link>
                         </li>
                         <li>
-                            <Link to="/its" onClick={closeMenu}>ITS</Link>
+                            <Link to="/photo" onClick={closeMenu}>Photo</Link>
                         </li>
                         <li>
                             <button onClick={handleLogout}>Sign Out</button>
@@ -45,7 +45,7 @@ export default function Nav() {
 
                     <div className={`navMobileMenu ${menuOpen ? 'open' : ''}`}>
                         <Link to="/profile" onClick={closeMenu}>Profile</Link>
-                        <Link to="/its" onClick={closeMenu}>ITS</Link>
+                        <Link to="/photo" onClick={closeMenu}>Photo</Link>
                         <button onClick={() => { handleLogout(); closeMenu(); }}>
                             Sign Out
                         </button>

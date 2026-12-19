@@ -112,4 +112,4 @@ To add a page later, follow `client/src/pages/profile/Profile.js`: render `<Nav 
 
 ## Keeping the template current
 
-If the user improves the Bashariyah app (or a newer one) and wants future apps to have that improvement, copy the changed file into `assets/template/` and put the placeholders back (`__APP_SLUG__`, `__UMOOR_NAME__`, `__DB_NAME__`, `__DB_KEY__`, `__DB_UPPER__`, `__COLOR_*__`). Then regenerate Bashariyah into the scratchpad and `diff -r` it against the real app. The only expected differences are the generic color variable names.
+If the user improves the Bashariyah app (or a newer one) and wants future apps to have that improvement, copy the changed file into `assets/template/` and put the placeholders back (`__APP_SLUG__`, `__UMOOR_NAME__`, `__DB_NAME__`, `__DB_KEY__`, `__DB_UPPER__`, `__COLOR_*__`). Then regenerate Bashariyah into the scratchpad and `diff -r` it against the real app. The only expected differences are the real app's own features, such as the ITS photo tool in `client/src/pages/its/` and `server/routes/photo.js`. Those stay out of the template.
