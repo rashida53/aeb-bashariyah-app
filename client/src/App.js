@@ -14,6 +14,7 @@ const Login = lazy(() => import('./pages/user/components/Login'));
 const Reset = lazy(() => import('./pages/user/components/Reset'));
 const Profile = lazy(() => import('./pages/profile/Profile'));
 const Its = lazy(() => import('./pages/its/Its'));
+const Assign = lazy(() => import('./pages/assign/Assign'));
 
 const httpLink = createHttpLink({
   uri: '/graphql',
@@ -56,6 +57,14 @@ function App() {
             element={
               <PrivateRoute>
                 <Its />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/assign"
+            element={
+              <PrivateRoute requiredRole="HR_ADMIN">
+                <Assign />
               </PrivateRoute>
             }
           />

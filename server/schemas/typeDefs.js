@@ -28,6 +28,20 @@ type Member {
     hofIts: String!
 }
 
+enum Niyaaz {
+    calendar
+    contribution
+    na
+}
+
+type AssignUser {
+    userId: ID!
+    fullName: String!
+    hofIts: String!
+    zone: String
+    isActive: Boolean
+}
+
 type MohallaMember {
     userId: ID!
     fullName: String!
@@ -36,11 +50,16 @@ type MohallaMember {
 type Query {
     me: LoggedInUser
     mohallaMembers: [MohallaMember]
+    myNiyaaz: Niyaaz!
+    assignUsers: [AssignUser]
+    userNiyaaz(userId: ID!): Niyaaz!
 }
 
 type Mutation {
     login(email: String!, password: String!): Auth
     resetPassword(password: String!, its: String!, hofIts: String!): Member
+    recordDownload: Boolean
+    setNiyaaz(userId: ID!, niyaaz: Niyaaz!): Niyaaz!
 }
 `;
 

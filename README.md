@@ -21,6 +21,7 @@ Portal for Anjuman-e-Burhani (Austin) Umoor Mawarid Bashariyah. Members log in w
 │       ├── pages/
 │       │   ├── user/          Login, Reset, GET_ME query
 │       │   ├── profile/       Profile page (landing page after login)
+│       │   ├── assign/        Assign page (HR_ADMIN): look up any household and set Niyaaz
 │       │   └── its/           Image Tool: selfie to ITS photo
 │       │       ├── Its.js             Page flow: capture, checks, preview, download
 │       │       ├── components/        CameraCapture (live preview, outline, hints)
@@ -35,7 +36,9 @@ Portal for Anjuman-e-Burhani (Austin) Umoor Mawarid Bashariyah. Members log in w
 │   ├── services/imagePipeline.js  Crop, grey background, resize, JPEG compression
 │   ├── models/
 │   │   ├── Member.js          Login accounts (fmbDb, shared)
-│   │   └── User.js            Community profiles (fmbDb, shared)
+│   │   ├── User.js            Community profiles (fmbDb, shared)
+│   │   ├── Download.js        One record per ITS photo download: { _id, user } (bashariyahDb)
+│   │   └── Profile.js         One record per household: { _id, user (unique), niyaaz: calendar | contribution | na } (bashariyahDb, collection `profile`)
 │   ├── schemas/               typeDefs + resolvers
 │   └── utils/auth.js          JWT sign/verify, GraphQL context and requireAuth middleware
 │
@@ -50,7 +53,7 @@ All databases live on the same Atlas cluster as the FMB and Clearance apps.
 | Connection     | Env Var                  | Local (stage)      | Heroku (prod) | Collections          |
 |----------------|--------------------------|--------------------|---------------|----------------------|
 | `fmbDb`        | `MONGODB_URI_FMB`        | `fmb-stage`        | `fmb`         | `members`, `users`   |
-| `bashariyahDb` | `MONGODB_URI_BASHARIYAH` | `bashariyah-stage` | `bashariyah`  | (app data, none yet) |
+| `bashariyahDb` | `MONGODB_URI_BASHARIYAH` | `bashariyah-stage` | `bashariyah`  | `downloads`, `profile` |
 
 Logins are shared because `members` and `users` live in the FMB database. A password reset here changes the password for the FMB and Clearance apps too.
 
@@ -58,7 +61,7 @@ Logins are shared because `members` and `users` live in the FMB database. A pass
 
 - The JWT is stored in `localStorage` as `id_token` and sent as a `Bearer` token
 - Roles are merged from `Member.roles` and `User.roles`
-- Every page is open to any logged-in member; no roles are required yet
+- Most pages are open to any logged-in member. `/assign` and its API need `HR_ADMIN`, which the server re-checks from the database on every request
 - `PrivateRoute` takes an optional `requiredRole` prop for role-gated pages later
 - Each app signs its own tokens with its own `JWT_SECRET`, so you log in to each app separately with the same email and password
 
@@ -69,14 +72,20 @@ Logins are shared because `members` and `users` live in the FMB database. A pass
 | `me`                                                 | Query    | Yes  | Current logged-in user info     |
 | `login(email, password)`                             | Mutation | No   | Authenticate, returns JWT       |
 | `resetPassword(its, hofIts, password)`               | Mutation | No   | Reset password (ITS + HOF check)|
+| `mohallaMembers`                                     | Query    | Yes  | Active household names in the member's zone |
+| `recordDownload`                                     | Mutation | Yes  | Log an ITS photo download for the logged-in household |
+| `myNiyaaz`                                           | Query    | Yes  | Logged-in household's Niyaaz (`na` if no record) |
+| `assignUsers`                                        | Query    | `HR_ADMIN` | Every household: id, name, HOF ITS, zone, active |
+| `userNiyaaz(userId)`                                 | Query    | `HR_ADMIN` | One household's Niyaaz |
+| `setNiyaaz(userId, niyaaz)`                          | Mutation | `HR_ADMIN` | Create or update that household's `profile` record |
 
 ## ITS Photo Tool (`/photo`)
 
-Turns a selfie or an uploaded photo into an ITS passport photo, following the official instructions:
+Turns a selfie into an ITS passport photo, following the official instructions:
 25 &times; 30 mm at 300 DPI (295 &times; 354 px), grey background, head about 85% of the photo, color, full face, eyes open, facing the camera, at most 500 KB.
 
 **In the browser** (so the server stays small):
-1. Capture with the front camera (mirrored live preview with a head-and-shoulders outline and live hints), or upload a JPEG/PNG/WebP.
+1. Capture with the front camera (mirrored live preview with a head-and-shoulders outline and live hints).
 2. Downscale to 1280 px and reject black and white photos.
 3. MediaPipe FaceLandmarker checks for exactly one face, both eyes open (eye aspect ratio), and head yaw, pitch and roll within limits.
 4. IMG.LY removes the background (`isnet_fp16`). The first run downloads about 100 MB of model and runtime from `staticimgly.com`, which the browser then caches.
@@ -94,7 +103,7 @@ All rules live in `server/config/itsSpec.js`. To cut the first-time download to 
 
 **Licenses:** `@imgly/background-removal` is AGPL-3.0, which requires the app's source to be available to its users. The repo is public. MediaPipe and sharp are Apache-2.0, and the rest is MIT.
 
-**Testing locally:** the camera needs HTTPS or `localhost`, so test the camera on a phone against the Heroku URL. Upload works anywhere.
+**Testing locally:** the camera needs HTTPS or `localhost`, so test on a phone against the Heroku URL.
 
 ## Environment Variables
 
@@ -148,3 +157,4 @@ git push heroku main
 | `/reset`   | Reset   | Public        | Password reset           |
 | `/profile` | Profile | Authenticated | Logged-in member's name  |
 | `/photo`   | Its     | Authenticated | Image Tool: selfie to ITS photo (`/its` redirects here) |
+| `/assign`  | Assign  | `HR_ADMIN`    | Set a household's Niyaaz: Calendar Host, Contributor or Inactive |

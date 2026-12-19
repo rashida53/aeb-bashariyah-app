@@ -7,12 +7,14 @@ import Hamburger from './Hamburger';
 
 export default function Nav() {
     const [menuOpen, setMenuOpen] = useState(false);
-    const { error } = useQuery(GET_ME, { skip: !Auth.loggedIn() });
+    const { data, error } = useQuery(GET_ME, { skip: !Auth.loggedIn() });
 
     if (error?.graphQLErrors?.some(e => e.extensions?.code === 'UNAUTHENTICATED')) {
         Auth.logout();
         return null;
     }
+
+    const isHrAdmin = !!data?.me?.roles?.includes('HR_ADMIN');
 
     const toggleMenu = () => setMenuOpen(!menuOpen);
     const closeMenu = () => setMenuOpen(false);
@@ -36,6 +38,11 @@ export default function Nav() {
                         <li>
                             <Link to="/photo" onClick={closeMenu}>Photo</Link>
                         </li>
+                        {isHrAdmin && (
+                            <li>
+                                <Link to="/assign" onClick={closeMenu}>Assign</Link>
+                            </li>
+                        )}
                         <li>
                             <button onClick={handleLogout}>Sign Out</button>
                         </li>
@@ -46,6 +53,9 @@ export default function Nav() {
                     <div className={`navMobileMenu ${menuOpen ? 'open' : ''}`}>
                         <Link to="/profile" onClick={closeMenu}>Profile</Link>
                         <Link to="/photo" onClick={closeMenu}>Photo</Link>
+                        {isHrAdmin && (
+                            <Link to="/assign" onClick={closeMenu}>Assign</Link>
+                        )}
                         <button onClick={() => { handleLogout(); closeMenu(); }}>
                             Sign Out
                         </button>

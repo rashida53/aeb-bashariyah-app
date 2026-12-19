@@ -16,7 +16,7 @@ export default function CameraCapture({ spec, onCapture, onCancel, onError }) {
 
         const start = async () => {
             if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                onError('This browser cannot open the camera. Use \u201cUpload Existing Photo\u201d instead.');
+                onError('This browser cannot open the camera. Try Chrome or Safari on your phone.');
                 return;
             }
             try {
@@ -37,8 +37,8 @@ export default function CameraCapture({ spec, onCapture, onCancel, onError }) {
                 const denied = err && (err.name === 'NotAllowedError' || err.name === 'SecurityError');
                 onError(
                     denied
-                        ? 'Camera access was blocked. Allow the camera in your browser settings, or use \u201cUpload Existing Photo\u201d.'
-                        : 'The camera could not be started. Use \u201cUpload Existing Photo\u201d instead.'
+                        ? 'Camera access was blocked. Allow the camera for this site in your browser settings, then tap Retake.'
+                        : 'The camera could not be started. Close any other app using the camera, then tap Retake.'
                 );
             }
         };

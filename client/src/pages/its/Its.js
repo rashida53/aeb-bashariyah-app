@@ -1,11 +1,13 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { useMutation } from '@apollo/client';
 import Nav from '../../components/Nav';
 import Auth from '../../utils/auth';
 import CameraCapture from './components/CameraCapture';
 import { analyzeFace, loadFaceLandmarker } from './lib/faceCheck';
 import { preloadBackgroundRemoval, removeImageBackground } from './lib/backgroundRemoval';
 import { computeCropBox } from './lib/cropBox';
-import { blobToCanvas, canvasToBlob, downscaleCanvas, loadFileToCanvas, measureColorfulness } from './lib/imageUtils';
+import { blobToCanvas, canvasToBlob, downscaleCanvas, measureColorfulness } from './lib/imageUtils';
+import { RECORD_DOWNLOAD } from './gql/mutations';
 import './Its.css';
 
 const STEPS = [
@@ -25,7 +27,11 @@ const Its = () => {
     const [problems, setProblems] = useState([]);
     const [original, setOriginal] = useState(null);
     const [result, setResult] = useState(null);
-    const fileInputRef = useRef(null);
+    const [recordDownload] = useMutation(RECORD_DOWNLOAD);
+
+    const onDownload = () => {
+        recordDownload().catch(() => {});
+    };
 
     useEffect(() => {
         fetch('/api/its-spec')
@@ -128,22 +134,6 @@ const Its = () => {
         return undefined;
     };
 
-    const onFileChosen = async (event) => {
-        const file = event.target.files && event.target.files[0];
-        event.target.value = '';
-        if (!file) return;
-        if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-            return reject(['Choose a JPEG, PNG or WebP photo.']);
-        }
-        try {
-            const canvas = await loadFileToCanvas(file);
-            processCanvas(canvas);
-        } catch (err) {
-            reject([err.message || 'This file could not be opened as an image.']);
-        }
-        return undefined;
-    };
-
     const onCameraError = useCallback((message) => {
         setProblems([message]);
         setStage('rejected');
@@ -159,11 +149,6 @@ const Its = () => {
     const startCamera = () => {
         warmUp();
         setStage('camera');
-    };
-
-    const chooseFile = () => {
-        warmUp();
-        fileInputRef.current.click();
     };
 
     return (
@@ -195,24 +180,17 @@ const Its = () => {
                                 <li>You will need a strong Internet connection, Wifi is preferred.</li>
                             </ul>
                             <div className="itsActions">
-                                <button type="button" className="btnPrimary" onClick={startCamera}>
-                                    Take Selfie
-                                </button>
-                                <button type="button" className="btnSecondary" onClick={chooseFile}>
-                                    Upload Existing Photo
+                                <button type="button" className="btnPrimary btnWithIcon" onClick={startCamera}>
+                                    <svg className="btnIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                        <path d="M9 4.5 7.6 6.5H5a2.5 2.5 0 0 0-2.5 2.5v8.5A2.5 2.5 0 0 0 5 20h14a2.5 2.5 0 0 0 2.5-2.5V9A2.5 2.5 0 0 0 19 6.5h-2.6L15 4.5H9Z" />
+                                        <circle cx="12" cy="13" r="3.75" />
+                                    </svg>
+                                    Capture
                                 </button>
                             </div>
                         </div>
                     </>
                 )}
-
-                <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    className="itsFileInput"
-                    onChange={onFileChosen}
-                />
 
                 {spec && stage === 'camera' && (
                     <div className="card">
@@ -277,7 +255,7 @@ const Its = () => {
                             <span className="itsBadge">{formatKb(result.sizeBytes)}</span>
                         </div>
                         <div className="itsActions">
-                            <a className="btnPrimary itsDownload" href={result.image} download="its-photo.jpg">
+                            <a className="btnPrimary itsDownload" href={result.image} download="its-photo.jpg" onClick={onDownload}>
                                 Download ITS Photo (.jpg)
                             </a>
                             <button type="button" className="btnSecondary" onClick={retake}>

@@ -1,6 +1,7 @@
-const { Member, User } = require('../models');
+const mongoose = require('mongoose');
+const { Member, User, Download, Profile } = require('../models');
 const { signToken } = require('../utils/auth');
-const { AuthenticationError } = require('apollo-server-express');
+const { AuthenticationError, ForbiddenError, UserInputError } = require('apollo-server-express');
 
 const buildLoggedInUser = (member, user) => ({
     userId: user._id,
@@ -14,6 +15,38 @@ const buildLoggedInUser = (member, user) => ({
     memberHof: member.hofIts,
     roles: [].concat(member.roles).concat(user.roles),
 });
+
+const requireRole = async (context, role) => {
+    if (!context.user) {
+        throw new AuthenticationError('You must be logged in');
+    }
+
+    const [user, member] = await Promise.all([
+        User.findOne({ _id: context.user.userId }).select('roles isActive').lean(),
+        Member.findOne({ its: context.user.memberIts }).select('roles').lean(),
+    ]);
+
+    if (!user || !member || user.isActive === false) {
+        throw new AuthenticationError('User not found');
+    }
+
+    const roles = [].concat(member.roles || []).concat(user.roles || []);
+    if (!roles.includes(role)) {
+        throw new ForbiddenError('You do not have access to this');
+    }
+};
+
+const toObjectId = (id) => {
+    if (!mongoose.isValidObjectId(id)) {
+        throw new UserInputError('Invalid user id');
+    }
+    return new mongoose.Types.ObjectId(id);
+};
+
+const niyaazFor = async (userId) => {
+    const profile = await Profile.findOne({ user: userId }).select('niyaaz').lean();
+    return profile ? profile.niyaaz : 'na';
+};
 
 const resolvers = {
     Query: {
@@ -54,9 +87,66 @@ const resolvers = {
 
             return neighbours.map((n) => ({ userId: n._id, fullName: n.fullName }));
         },
+
+        myNiyaaz: async (parent, args, context) => {
+            if (!context.user) {
+                throw new AuthenticationError('You must be logged in');
+            }
+            return niyaazFor(toObjectId(context.user.userId));
+        },
+
+        assignUsers: async (parent, args, context) => {
+            await requireRole(context, 'HR_ADMIN');
+
+            const users = await User.find({})
+                .select('fullName hofIts zone isActive')
+                .collation({ locale: 'en', strength: 2 })
+                .sort({ fullName: 1 })
+                .lean();
+
+            return users.map((u) => ({
+                userId: u._id,
+                fullName: u.fullName,
+                hofIts: u.hofIts,
+                zone: u.zone,
+                isActive: u.isActive !== false,
+            }));
+        },
+
+        userNiyaaz: async (parent, { userId }, context) => {
+            await requireRole(context, 'HR_ADMIN');
+            return niyaazFor(toObjectId(userId));
+        },
     },
 
     Mutation: {
+        recordDownload: async (parent, args, context) => {
+            if (!context.user) {
+                throw new AuthenticationError('You must be logged in');
+            }
+
+            await Download.create({ user: context.user.userId });
+            return true;
+        },
+
+        setNiyaaz: async (parent, { userId, niyaaz }, context) => {
+            await requireRole(context, 'HR_ADMIN');
+
+            const id = toObjectId(userId);
+            const exists = await User.exists({ _id: id });
+            if (!exists) {
+                throw new UserInputError('That user does not exist');
+            }
+
+            const profile = await Profile.findOneAndUpdate(
+                { user: id },
+                { $set: { niyaaz } },
+                { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true }
+            ).lean();
+
+            return profile.niyaaz;
+        },
+
         login: async (parent, { email, password }) => {
             const member = await Member.findOne({ email: email.toLowerCase() });
             if (!member) {

@@ -1,12 +1,15 @@
 import React from 'react';
 import { useQuery } from '@apollo/client';
 import Nav from '../../components/Nav';
-import { GET_ME, GET_MOHALLA } from '../user/gql/queries';
+import { GET_ME, GET_MOHALLA, GET_MY_NIYAAZ } from '../user/gql/queries';
+import { niyaazLabel } from '../../utils/niyaaz';
 import './Profile.css';
 
 const Profile = () => {
     const { data, loading } = useQuery(GET_ME);
     const { data: mohallaData, loading: mohallaLoading, error: mohallaError } = useQuery(GET_MOHALLA);
+    const { data: niyaazData } = useQuery(GET_MY_NIYAAZ, { fetchPolicy: 'cache-and-network' });
+    const niyaaz = niyaazData?.myNiyaaz;
 
     const me = data?.me;
     const households = mohallaData?.mohallaMembers || [];
@@ -51,6 +54,16 @@ const Profile = () => {
                                     <span className={`statusBadge ${isFmbActive ? 'active' : 'inactive'}`}>
                                         {isFmbActive ? 'Active' : 'Inactive'}
                                     </span>
+                                </div>
+                                <div className="detailRow">
+                                    <label>Niyaaz</label>
+                                    {niyaaz ? (
+                                        <span className={`statusBadge ${niyaaz === 'na' ? 'inactive' : 'active'}`}>
+                                            {niyaazLabel(niyaaz)}
+                                        </span>
+                                    ) : (
+                                        <span className="detailValue">Loading...</span>
+                                    )}
                                 </div>
                             </div>
                         </>
