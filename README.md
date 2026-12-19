@@ -83,14 +83,14 @@ Logins are shared because `members` and `users` live in the FMB database. A pass
 ## ITS Photo Tool (`/photo`)
 
 Turns a camera photo into an ITS passport photo, following the official instructions:
-25 &times; 30 mm at 300 DPI (295 &times; 354 px), grey background, head about 85% of the photo, color, full face, eyes open, facing the camera, at most 500 KB.
+25 &times; 30 mm at 300 DPI (295 &times; 354 px), grey background, head and top of the shoulders (head about 70% of the photo height), color, full face, eyes open, facing the camera, at most 500 KB.
 
 **In the browser** (so the server stays small):
 1. Capture with the back camera by default (someone else takes the photo), with a button to switch to the front camera when the device has more than one. The live preview has a head-and-shoulders outline and live hints; only the front-camera preview is mirrored.
 2. Downscale to 1280 px and reject black and white photos.
 3. MediaPipe FaceLandmarker checks for exactly one face, both eyes open (eye aspect ratio), and head yaw, pitch and roll within limits.
 4. IMG.LY removes the background (`isnet_fp16`). The first run downloads about 100 MB of model and runtime from `staticimgly.com`, which the browser then caches.
-5. The crop is measured from the cut-out: from the top of the topi/rida to the chin is 85% of the photo height, with 4% space above and the face centered. Photos where the topi/rida touches the top edge, or the chin is near the bottom, are rejected with a retake hint.
+5. The crop is measured from the cut-out: from the top of the topi/rida to the chin is 70% of the photo height (`headHeightRatio`), with 7% space above (`headTopMarginRatio`) and the face centered, leaving room for the neck and top of the shoulders. The official wording ("Photo should cover 85% of HEAD") is ambiguous; read literally as 85% it leaves no room for shoulders, so tune these two values in `server/config/itsSpec.js` if ITS asks for tighter framing. Photos where the topi/rida touches the top edge, or the chin is near the bottom, are rejected with a retake hint.
 
 **On the server** (`POST /api/process-photo`, login required, 20 requests per 15 minutes per IP):
 1. multer reads the cut-out PNG into memory (10 MB limit, no disk writes).

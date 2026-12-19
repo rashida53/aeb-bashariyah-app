@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useMutation } from '@apollo/client';
 import Nav from '../../components/Nav';
 import Auth from '../../utils/auth';
@@ -32,6 +32,33 @@ const Its = () => {
 
     const onDownload = () => {
         recordDownload().catch(() => {});
+    };
+
+    const photoFile = useMemo(() => {
+        if (!result?.image) return null;
+        const [header, base64] = result.image.split(',');
+        const mime = (header.match(/data:([^;]+)/) || [])[1] || 'image/jpeg';
+        const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+        return new File([bytes], 'its-photo.jpg', { type: mime });
+    }, [result]);
+
+    const photoUrl = useMemo(() => (photoFile ? URL.createObjectURL(photoFile) : null), [photoFile]);
+
+    useEffect(() => () => {
+        if (photoUrl) URL.revokeObjectURL(photoUrl);
+    }, [photoUrl]);
+
+    const canShare = !!photoFile && !!navigator.canShare && navigator.canShare({ files: [photoFile] });
+
+    const onShare = async () => {
+        try {
+            await navigator.share({ files: [photoFile], title: 'ITS Photo' });
+            onDownload();
+        } catch (err) {
+            if (err?.name !== 'AbortError') {
+                window.open(photoUrl, '_blank');
+            }
+        }
     };
 
     useEffect(() => {
@@ -269,7 +296,17 @@ const Its = () => {
                             <span className="itsBadge">{formatKb(result.sizeBytes)}</span>
                         </div>
                         <div className="itsActions">
-                            <a className="btnPrimary itsDownload" href={result.image} download="its-photo.jpg" onClick={onDownload}>
+                            {canShare && (
+                                <button type="button" className="btnPrimary" onClick={onShare}>
+                                    Save / Share ITS Photo
+                                </button>
+                            )}
+                            <a
+                                className={`${canShare ? 'btnSecondary' : 'btnPrimary'} itsDownload`}
+                                href={photoUrl || result.image}
+                                download="its-photo.jpg"
+                                onClick={onDownload}
+                            >
                                 Download ITS Photo (.jpg)
                             </a>
                             <button type="button" className="btnSecondary" onClick={retake}>
