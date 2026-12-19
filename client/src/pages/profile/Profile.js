@@ -2,7 +2,7 @@ import React from 'react';
 import { useQuery } from '@apollo/client';
 import Nav from '../../components/Nav';
 import { GET_ME, GET_MOHALLA, GET_MY_ASSIGNMENTS } from '../user/gql/queries';
-import { ASSIGNMENT_FIELDS, assignmentLabel } from '../../utils/assignments';
+import { ASSIGNMENT_FIELDS, assignmentBadge } from '../../utils/assignments';
 import './Profile.css';
 
 const Profile = () => {
@@ -35,7 +35,10 @@ const Profile = () => {
                     ) : (
                         <>
                             <div className="profileHeader">
-                                <h3 className="profileName">{me?.memberFullName}</h3>
+                                <div>
+                                    <h3 className="profileName">{me?.memberFullName}</h3>
+                                    {me?.memberHof && <span className="profileHofIts">HOF ITS {me.memberHof}</span>}
+                                </div>
                             </div>
 
                             <div className="profileDetails">
@@ -62,7 +65,7 @@ const Profile = () => {
                                             <label>{field.title}</label>
                                             {value ? (
                                                 <span className={`statusBadge ${value === 'na' ? 'inactive' : 'active'}`}>
-                                                    {assignmentLabel(field.key, value)}
+                                                    {assignmentBadge(field.key, value)}
                                                 </span>
                                             ) : (
                                                 <span className="detailValue">Loading...</span>

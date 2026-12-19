@@ -3,7 +3,7 @@ export const ASSIGNMENT_FIELDS = [
         key: 'niyaaz',
         title: 'Niyaaz',
         options: [
-            { value: 'calendar', label: 'Calendar Host' },
+            { value: 'calendar', label: 'Calendar Host', badge: 'Calendar' },
             { value: 'contribution', label: 'Contributor' },
             { value: 'na', label: 'Inactive' },
         ],
@@ -26,4 +26,10 @@ export const assignmentLabel = (fieldKey, value) => {
     const field = ASSIGNMENT_FIELDS.find((f) => f.key === fieldKey);
     const option = field?.options.find((o) => o.value === value);
     return option ? option.label : 'Inactive';
+};
+
+export const assignmentBadge = (fieldKey, value) => {
+    const field = ASSIGNMENT_FIELDS.find((f) => f.key === fieldKey);
+    const option = field?.options.find((o) => o.value === value);
+    return option?.badge || assignmentLabel(fieldKey, value);
 };
