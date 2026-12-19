@@ -22,7 +22,7 @@ Portal for Anjuman-e-Burhani (Austin) Umoor Mawarid Bashariyah. Members log in w
 │       │   ├── user/          Login, Reset, GET_ME query
 │       │   ├── profile/       Profile page (landing page after login)
 │       │   ├── assign/        Assign page (HR_ADMIN): look up any household and set Niyaaz and Sabeel
-│       │   └── its/           Image Tool: selfie to ITS photo
+│       │   └── its/           Image Tool: camera photo to ITS photo
 │       │       ├── Its.js             Page flow: capture, checks, preview, download
 │       │       ├── components/        CameraCapture (live preview, outline, hints)
 │       │       └── lib/               faceCheck, backgroundRemoval, cropBox, imageUtils
@@ -81,11 +81,11 @@ Logins are shared because `members` and `users` live in the FMB database. A pass
 
 ## ITS Photo Tool (`/photo`)
 
-Turns a selfie into an ITS passport photo, following the official instructions:
+Turns a camera photo into an ITS passport photo, following the official instructions:
 25 &times; 30 mm at 300 DPI (295 &times; 354 px), grey background, head about 85% of the photo, color, full face, eyes open, facing the camera, at most 500 KB.
 
 **In the browser** (so the server stays small):
-1. Capture with the front camera (mirrored live preview with a head-and-shoulders outline and live hints).
+1. Capture with the back camera by default (someone else takes the photo), with a button to switch to the front camera when the device has more than one. The live preview has a head-and-shoulders outline and live hints; only the front-camera preview is mirrored.
 2. Downscale to 1280 px and reject black and white photos.
 3. MediaPipe FaceLandmarker checks for exactly one face, both eyes open (eye aspect ratio), and head yaw, pitch and roll within limits.
 4. IMG.LY removes the background (`isnet_fp16`). The first run downloads about 100 MB of model and runtime from `staticimgly.com`, which the browser then caches.
@@ -156,5 +156,5 @@ git push heroku main
 | `/login`   | Login   | Public        | Log in                   |
 | `/reset`   | Reset   | Public        | Password reset           |
 | `/profile` | Profile | Authenticated | Logged-in member's name  |
-| `/photo`   | Its     | Authenticated | Image Tool: selfie to ITS photo (`/its` redirects here) |
+| `/photo`   | Its     | Authenticated | Image Tool: camera photo to ITS photo (`/its` redirects here) |
 | `/assign`  | Assign  | `HR_ADMIN`    | Set a household's Niyaaz (Calendar Host, Contributor, Inactive) and Sabeel (Full, Partial, Inactive). Mohalla 9 is always Student and is not listed |

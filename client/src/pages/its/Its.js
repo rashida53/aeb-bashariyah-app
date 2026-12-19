@@ -187,6 +187,7 @@ const Its = () => {
                             <ul className="itsChecklist">
                                 <li>Stand in soft, even daylight. No flash, and no shadows on your face.</li>
                                 <li>If you wear glasses, make sure there is no glare on the lenses.</li>
+                                <li>Ask someone to take the photo with the back camera, held level with your face.</li>
                                 <li>Look straight at the camera with both eyes open.</li>
                                 <li>Keep your whole topi/rida and the top of your shoulders in view.</li>
                                 <li>You will need a strong Internet connection, Wifi is preferred.</li>

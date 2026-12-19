@@ -123,8 +123,8 @@ export const liveHint = (analysis) => {
     const faceHeightRatio = (analysis.faceBox.bottom - analysis.faceBox.top) / analysis.height;
     const offCenter = Math.abs(analysis.centerX / analysis.width - 0.5);
     if (faceHeightRatio < 0.22) return 'Move a little closer.';
-    if (faceHeightRatio > 0.5) return 'Move back so your whole topi/rida and shoulders fit.';
-    if (offCenter > 0.12) return 'Center your face in the outline.';
+    if (faceHeightRatio > 0.5) return 'Move back so the whole topi/rida and shoulders fit.';
+    if (offCenter > 0.12) return 'Center the face in the outline.';
     if (analysis.problems.length > 0) return analysis.problems[0];
     return null;
 };

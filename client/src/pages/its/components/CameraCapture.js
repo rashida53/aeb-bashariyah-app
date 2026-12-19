@@ -3,6 +3,8 @@ import { analyzeFace, liveHint, loadFaceLandmarker } from '../lib/faceCheck';
 import { videoFrameToCanvas } from '../lib/imageUtils';
 
 const HINT_INTERVAL_MS = 400;
+const BACK = 'environment';
+const FRONT = 'user';
 
 export default function CameraCapture({ spec, onCapture, onCancel, onError }) {
     const videoRef = useRef(null);
@@ -10,9 +12,14 @@ export default function CameraCapture({ spec, onCapture, onCancel, onError }) {
     const [ready, setReady] = useState(false);
     const [hint, setHint] = useState('Starting camera...');
     const [aligned, setAligned] = useState(false);
+    const [facing, setFacing] = useState(BACK);
+    const [canSwitch, setCanSwitch] = useState(false);
 
     useEffect(() => {
         let cancelled = false;
+        setReady(false);
+        setAligned(false);
+        setHint('Starting camera...');
 
         const start = async () => {
             if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -21,7 +28,7 @@ export default function CameraCapture({ spec, onCapture, onCancel, onError }) {
             }
             try {
                 const stream = await navigator.mediaDevices.getUserMedia({
-                    video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 1600 } },
+                    video: { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 1600 } },
                     audio: false,
                 });
                 if (cancelled) {
@@ -32,7 +39,9 @@ export default function CameraCapture({ spec, onCapture, onCancel, onError }) {
                 videoRef.current.srcObject = stream;
                 await videoRef.current.play();
                 setReady(true);
-                setHint('Line up your face and topi/rida with the outline.');
+                setHint('Line up the face and topi/rida with the outline.');
+                const devices = await navigator.mediaDevices.enumerateDevices().catch(() => []);
+                if (!cancelled) setCanSwitch(devices.filter((d) => d.kind === 'videoinput').length > 1);
             } catch (err) {
                 const denied = err && (err.name === 'NotAllowedError' || err.name === 'SecurityError');
                 onError(
@@ -52,7 +61,7 @@ export default function CameraCapture({ spec, onCapture, onCancel, onError }) {
                 streamRef.current = null;
             }
         };
-    }, [onError]);
+    }, [facing, onError]);
 
     useEffect(() => {
         if (!ready) return undefined;
@@ -68,7 +77,7 @@ export default function CameraCapture({ spec, onCapture, onCancel, onError }) {
                 setHint(message || 'Looks good. Hold still and tap Capture.');
                 setAligned(!message);
             } catch {
-                setHint('Line up your face and topi/rida with the outline.');
+                setHint('Line up the face and topi/rida with the outline.');
             }
             if (!stopped) timer = setTimeout(tick, HINT_INTERVAL_MS);
         };
@@ -89,10 +98,17 @@ export default function CameraCapture({ spec, onCapture, onCancel, onError }) {
         onCapture(canvas);
     };
 
+    const switchCamera = () => setFacing((f) => (f === BACK ? FRONT : BACK));
+
     return (
         <div className="itsCamera">
             <div className="itsCameraFrame">
-                <video ref={videoRef} className="itsCameraVideo" playsInline muted />
+                <video
+                    ref={videoRef}
+                    className={`itsCameraVideo ${facing === FRONT ? 'mirrored' : ''}`}
+                    playsInline
+                    muted
+                />
                 <svg className={`itsGuide ${aligned ? 'aligned' : ''}`} viewBox="0 0 100 125" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
                     <path d="M50 14 C33 14 27 27 27 44 C27 62 37 76 50 76 C63 76 73 62 73 44 C73 27 67 14 50 14 Z" />
                     <path d="M14 125 C16 100 30 90 42 86 M58 86 C70 90 84 100 86 125" />
@@ -103,6 +119,11 @@ export default function CameraCapture({ spec, onCapture, onCancel, onError }) {
                 <button type="button" className="btnPrimary" onClick={capture} disabled={!ready}>
                     Capture
                 </button>
+                {canSwitch && (
+                    <button type="button" className="btnSecondary" onClick={switchCamera} disabled={!ready}>
+                        {facing === BACK ? 'Switch to Front Camera' : 'Switch to Back Camera'}
+                    </button>
+                )}
                 <button type="button" className="btnSecondary" onClick={onCancel}>
                     Cancel
                 </button>
