@@ -291,14 +291,14 @@ const Its = () => {
                             <span className="itsBadge">{spec.widthMm} &times; {spec.heightMm} mm at {result.dpi} DPI</span>
                             <span className="itsBadge">
                                 <span className="itsSwatch" style={{ backgroundColor: result.backgroundColorHex }} />
-                                Light Grey {result.backgroundColorHex}
+                                Grey {result.backgroundColorHex}
                             </span>
                             <span className="itsBadge">{formatKb(result.sizeBytes)}</span>
                         </div>
                         <div className="itsActions">
                             {canShare && (
                                 <button type="button" className="btnPrimary" onClick={onShare}>
-                                    Save / Share ITS Photo
+                                    Share
                                 </button>
                             )}
                             <a
@@ -307,7 +307,7 @@ const Its = () => {
                                 download="its-photo.jpg"
                                 onClick={onDownload}
                             >
-                                Download ITS Photo (.jpg)
+                                Download
                             </a>
                             <button type="button" className="btnSecondary" onClick={retake}>
                                 Retake

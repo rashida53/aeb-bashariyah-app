@@ -60,6 +60,25 @@ const assignmentsFor = async (userId) => {
     };
 };
 
+const FMB_ROLE = 'FMB_USER';
+const LIMITED_ROLE = 'LIMITED';
+
+const fmbStatusFor = (roles) => ({
+    active: roles.includes(FMB_ROLE),
+    smallOnly: roles.includes(FMB_ROLE) && roles.includes(LIMITED_ROLE),
+});
+
+const targetUserId = async (context, userId) => {
+    if (!context.user) {
+        throw new AuthenticationError('You must be logged in');
+    }
+    if (!userId || String(userId) === String(context.user.userId)) {
+        return toObjectId(context.user.userId);
+    }
+    await requireRole(context, 'HR_ADMIN');
+    return toObjectId(userId);
+};
+
 const resolvers = {
     Query: {
         me: async (parent, args, context) => {
@@ -81,12 +100,10 @@ const resolvers = {
             return buildLoggedInUser(member, user);
         },
 
-        mohallaMembers: async (parent, args, context) => {
-            if (!context.user) {
-                throw new AuthenticationError('You must be logged in');
-            }
+        mohallaMembers: async (parent, { userId }, context) => {
+            const id = await targetUserId(context, userId);
 
-            const user = await User.findOne({ _id: context.user.userId });
+            const user = await User.findOne({ _id: id });
             if (!user) {
                 throw new AuthenticationError('User not found');
             }
@@ -100,12 +117,8 @@ const resolvers = {
             return neighbours.map((n) => ({ userId: n._id, fullName: n.fullName }));
         },
 
-        myMiqaatRsvps: async (parent, args, context) => {
-            if (!context.user) {
-                throw new AuthenticationError('You must be logged in');
-            }
-
-            const userId = toObjectId(context.user.userId);
+        myMiqaatRsvps: async (parent, { userId: requestedUserId }, context) => {
+            const userId = await targetUserId(context, requestedUserId);
             const miqaats = await Miqaat.find({ date: { $lte: new Date() } })
                 .select('title date hijriDate')
                 .sort({ date: -1 })
@@ -159,6 +172,33 @@ const resolvers = {
             await requireRole(context, 'HR_ADMIN');
             return assignmentsFor(toObjectId(userId));
         },
+
+        userFmbStatus: async (parent, { userId }, context) => {
+            await requireRole(context, 'HR_ADMIN');
+            const user = await User.findById(toObjectId(userId)).select('roles').lean();
+            if (!user) {
+                throw new UserInputError('That user does not exist');
+            }
+            return fmbStatusFor(user.roles || []);
+        },
+
+        userProfile: async (parent, { userId }, context) => {
+            await requireRole(context, 'HR_ADMIN');
+            const user = await User.findById(toObjectId(userId))
+                .select('fullName spouseName hofIts zone roles')
+                .lean();
+            if (!user) {
+                throw new UserInputError('That user does not exist');
+            }
+            return {
+                userId: user._id,
+                fullName: user.fullName,
+                spouseName: user.spouseName || null,
+                hofIts: user.hofIts,
+                zone: user.zone,
+                fmbActive: (user.roles || []).includes(FMB_ROLE),
+            };
+        },
     },
 
     Mutation: {
@@ -193,6 +233,35 @@ const resolvers = {
             ).lean();
 
             return { niyaaz: profile.niyaaz, sabeel: profile.sabeel };
+        },
+
+        setFmbStatus: async (parent, { userId, active, smallOnly }, context) => {
+            await requireRole(context, 'HR_ADMIN');
+
+            const id = toObjectId(userId);
+            const user = await User.findById(id).select('_id').lean();
+            if (!user) {
+                throw new UserInputError('That user does not exist');
+            }
+
+            let updated;
+            if (!active) {
+                updated = await User.findByIdAndUpdate(
+                    id,
+                    { $pull: { roles: { $in: [FMB_ROLE, LIMITED_ROLE] } } },
+                    { new: true }
+                );
+            } else if (smallOnly) {
+                updated = await User.findByIdAndUpdate(
+                    id,
+                    { $addToSet: { roles: { $each: [FMB_ROLE, LIMITED_ROLE] } } },
+                    { new: true }
+                );
+            } else {
+                await User.updateOne({ _id: id }, { $addToSet: { roles: FMB_ROLE } });
+                updated = await User.findByIdAndUpdate(id, { $pull: { roles: LIMITED_ROLE } }, { new: true });
+            }
+            return fmbStatusFor(updated.roles || []);
         },
 
         login: async (parent, { email, password }) => {

@@ -55,6 +55,20 @@ type AssignUser {
     isActive: Boolean
 }
 
+type FmbStatus {
+    active: Boolean!
+    smallOnly: Boolean!
+}
+
+type ProfileUser {
+    userId: ID!
+    fullName: String!
+    spouseName: String
+    hofIts: String!
+    zone: String
+    fmbActive: Boolean!
+}
+
 type MiqaatRsvp {
     miqaatId: ID!
     title: String
@@ -70,11 +84,13 @@ type MohallaMember {
 
 type Query {
     me: LoggedInUser
-    mohallaMembers: [MohallaMember]
-    myMiqaatRsvps: [MiqaatRsvp]
+    mohallaMembers(userId: ID): [MohallaMember]
+    myMiqaatRsvps(userId: ID): [MiqaatRsvp]
     myAssignments: Assignments!
     assignUsers: [AssignUser]
     userAssignments(userId: ID!): Assignments!
+    userFmbStatus(userId: ID!): FmbStatus!
+    userProfile(userId: ID!): ProfileUser!
 }
 
 type Mutation {
@@ -82,6 +98,7 @@ type Mutation {
     resetPassword(password: String!, its: String!, hofIts: String!): Member
     recordDownload: Boolean
     setAssignments(userId: ID!, niyaaz: Niyaaz!, sabeel: Sabeel!): Assignments!
+    setFmbStatus(userId: ID!, active: Boolean!, smallOnly: Boolean!): FmbStatus!
 }
 `;
 

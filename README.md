@@ -94,7 +94,7 @@ Turns a camera photo into an ITS passport photo, following the official instruct
 
 **On the server** (`POST /api/process-photo`, login required, 20 requests per 15 minutes per IP):
 1. multer reads the cut-out PNG into memory (10 MB limit, no disk writes).
-2. sharp auto-orients, re-checks color, crops (padding with transparency where the crop runs past the edge), resizes with Lanczos3 and flattens onto `#D3D3D3`.
+2. sharp auto-orients, re-checks color, crops (padding with transparency where the crop runs past the edge), resizes with Lanczos3 and flattens onto `#A8AAAE`.
 3. A binary search over JPEG quality 40&ndash;95 (mozjpeg, 7 tries) keeps the highest quality at or under 500 KB. The output carries no camera or GPS metadata, only the 300 DPI setting.
 4. The response is JSON: a base64 JPEG plus width, height, size, quality, DPI and background color.
 

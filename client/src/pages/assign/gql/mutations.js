@@ -8,3 +8,12 @@ export const SET_ASSIGNMENTS = gql`
         }
     }
 `;
+
+export const SET_FMB_STATUS = gql`
+    mutation setFmbStatus($userId: ID!, $active: Boolean!, $smallOnly: Boolean!) {
+        setFmbStatus(userId: $userId, active: $active, smallOnly: $smallOnly) {
+            active
+            smallOnly
+        }
+    }
+`;

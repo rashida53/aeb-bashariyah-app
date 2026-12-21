@@ -13,7 +13,7 @@ module.exports = {
     targetWidthPx,
     targetHeightPx,
     aspectRatio: targetWidthPx / targetHeightPx,
-    backgroundColorHex: '#D3D3D3',
+    backgroundColorHex: '#A8AAAE',
     maxFileSizeBytes: 500 * 1024,
     maxUploadBytes: 10 * 1024 * 1024,
     headHeightRatio: 0.7,

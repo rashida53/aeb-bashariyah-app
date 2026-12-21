@@ -19,3 +19,12 @@ export const GET_USER_ASSIGNMENTS = gql`
         }
     }
 `;
+
+export const GET_USER_FMB_STATUS = gql`
+    query userFmbStatus($userId: ID!) {
+        userFmbStatus(userId: $userId) {
+            active
+            smallOnly
+        }
+    }
+`;

@@ -1,7 +1,16 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useQuery } from '@apollo/client';
 import Nav from '../../components/Nav';
-import { GET_ME, GET_MOHALLA, GET_MY_ASSIGNMENTS, GET_MY_MIQAAT_RSVPS } from '../user/gql/queries';
+import UserLookup from '../../components/UserLookup';
+import '../assign/Assign.css';
+import {
+    GET_ME,
+    GET_MOHALLA,
+    GET_MY_ASSIGNMENTS,
+    GET_MY_MIQAAT_RSVPS,
+    GET_USER_PROFILE,
+} from '../user/gql/queries';
+import { GET_USER_ASSIGNMENTS } from '../assign/gql/queries';
 import { ASSIGNMENT_FIELDS, assignmentBadge } from '../../utils/assignments';
 import './Profile.css';
 
@@ -11,34 +20,68 @@ const formatMiqaatDate = (iso) =>
         : '';
 
 const Profile = () => {
-    const { data, loading } = useQuery(GET_ME);
-    const { data: mohallaData, loading: mohallaLoading, error: mohallaError } = useQuery(GET_MOHALLA);
+    const [viewedUser, setViewedUser] = useState(null);
+    const viewedId = viewedUser?.userId;
+    const { data, loading: meLoading } = useQuery(GET_ME);
+    const me = data?.me;
+    const isHrAdmin = !!me?.roles?.includes('HR_ADMIN');
+    const lookupVars = viewedId ? { userId: viewedId } : {};
+
+    const { data: viewedData, loading: viewedLoading } = useQuery(GET_USER_PROFILE, {
+        variables: { userId: viewedId },
+        skip: !viewedId,
+        fetchPolicy: 'cache-and-network',
+    });
+    const viewed = viewedId ? viewedData?.userProfile : null;
+    const loading = viewedId ? viewedLoading && !viewed : meLoading;
+
+    const { data: mohallaData, loading: mohallaLoading, error: mohallaError } = useQuery(GET_MOHALLA, {
+        variables: lookupVars,
+    });
     const {
         data: rsvpData,
         loading: rsvpLoading,
         error: rsvpError,
-    } = useQuery(GET_MY_MIQAAT_RSVPS, { fetchPolicy: 'cache-and-network' });
+    } = useQuery(GET_MY_MIQAAT_RSVPS, { variables: lookupVars, fetchPolicy: 'cache-and-network' });
     const miqaatRsvps = rsvpData?.myMiqaatRsvps || [];
-    const { data: assignmentsData } = useQuery(GET_MY_ASSIGNMENTS, { fetchPolicy: 'cache-and-network' });
-    const assignments = assignmentsData?.myAssignments;
+    const { data: myAssignmentsData } = useQuery(GET_MY_ASSIGNMENTS, {
+        skip: !!viewedId,
+        fetchPolicy: 'cache-and-network',
+    });
+    const { data: viewedAssignmentsData } = useQuery(GET_USER_ASSIGNMENTS, {
+        variables: { userId: viewedId },
+        skip: !viewedId,
+        fetchPolicy: 'cache-and-network',
+    });
+    const assignments = viewedId ? viewedAssignmentsData?.userAssignments : myAssignmentsData?.myAssignments;
 
-    const me = data?.me;
     const households = mohallaData?.mohallaMembers || [];
+    const profileUserId = viewedId || me?.userId;
 
     const sameName = (a, b) => !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
     const isHof = !!me && me.memberIts === me.memberHof;
-    const spouseName = isHof
+    const ownSpouseName = isHof
         ? me?.userSpouseName
         : sameName(me?.memberFullName, me?.userSpouseName)
             ? me?.userFullName
             : null;
-    const isFmbActive = (me?.roles || []).includes('FMB_USER');
+    const spouseName = viewedId ? viewed?.spouseName : ownSpouseName;
+    const displayName = viewedId ? viewed?.fullName : me?.memberFullName;
+    const displayHofIts = viewedId ? viewed?.hofIts : me?.memberHof;
+    const displayZone = viewedId ? viewed?.zone : me?.userZone;
+    const isFmbActive = viewedId ? !!viewed?.fmbActive : (me?.roles || []).includes('FMB_USER');
 
     return (
         <>
             <Nav />
             <div className="pageContainer">
                 <h1>Profile</h1>
+
+                {isHrAdmin && (
+                    <div className="card userLookup">
+                        <UserLookup onSelect={setViewedUser} onClear={() => setViewedUser(null)} />
+                    </div>
+                )}
 
                 <div className="card profileCard">
                     {loading ? (
@@ -47,8 +90,8 @@ const Profile = () => {
                         <>
                             <div className="profileHeader">
                                 <div>
-                                    <h3 className="profileName">{me?.memberFullName}</h3>
-                                    {me?.memberHof && <span className="profileHofIts">HOF ITS {me.memberHof}</span>}
+                                    <h3 className="profileName">{displayName}</h3>
+                                    {displayHofIts && <span className="profileHofIts">HOF ITS {displayHofIts}</span>}
                                 </div>
                             </div>
 
@@ -61,7 +104,7 @@ const Profile = () => {
                                 )}
                                 <div className="detailRow">
                                     <label>Mohalla</label>
-                                    <span className="detailValue">{me?.userZone}</span>
+                                    <span className="detailValue">{displayZone}</span>
                                 </div>
                                 <div className="detailRow">
                                     <label>Faiz ul Mawaid al Burhaniyah</label>
@@ -91,7 +134,7 @@ const Profile = () => {
 
                 <div className="card">
                     <div className="mohallaHeader">
-                        <h4>Your RSVP for Last 10 Miqaats</h4>
+                        <h4>{viewedId ? 'RSVP for Last 10 Miqaats' : 'Your RSVP for Last 10 Miqaats'}</h4>
                     </div>
 
                     {rsvpLoading && !rsvpData && <p>Loading...</p>}
@@ -140,11 +183,11 @@ const Profile = () => {
                     {households.length > 0 && (
                         <ul className="mohallaList">
                             {households.map((h) => {
-                                const isMine = h.userId === me?.userId;
+                                const isMine = h.userId === profileUserId;
                                 return (
                                     <li key={h.userId} className={isMine ? 'mine' : ''}>
                                         <span className="mohallaName">{h.fullName}</span>
-                                        {isMine && <span className="mohallaYou">You</span>}
+                                        {isMine && <span className="mohallaYou">{viewedId ? 'Selected' : 'You'}</span>}
                                     </li>
                                 );
                             })}

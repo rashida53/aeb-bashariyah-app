@@ -18,8 +18,8 @@ export const GET_ME = gql`
 `;
 
 export const GET_MOHALLA = gql`
-    query mohallaMembers {
-        mohallaMembers {
+    query mohallaMembers($userId: ID) {
+        mohallaMembers(userId: $userId) {
             userId
             fullName
         }
@@ -27,8 +27,8 @@ export const GET_MOHALLA = gql`
 `;
 
 export const GET_MY_MIQAAT_RSVPS = gql`
-    query myMiqaatRsvps {
-        myMiqaatRsvps {
+    query myMiqaatRsvps($userId: ID) {
+        myMiqaatRsvps(userId: $userId) {
             miqaatId
             title
             date
@@ -43,6 +43,19 @@ export const GET_MY_ASSIGNMENTS = gql`
         myAssignments {
             niyaaz
             sabeel
+        }
+    }
+`;
+
+export const GET_USER_PROFILE = gql`
+    query userProfile($userId: ID!) {
+        userProfile(userId: $userId) {
+            userId
+            fullName
+            spouseName
+            hofIts
+            zone
+            fmbActive
         }
     }
 `;

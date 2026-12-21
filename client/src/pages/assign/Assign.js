@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { useMutation, useQuery } from '@apollo/client';
 import Nav from '../../components/Nav';
+import SliderToggle from '../../components/SliderToggle';
 import { ASSIGNMENT_FIELDS, DEFAULT_ASSIGNMENTS, assignmentLabel } from '../../utils/assignments';
-import { GET_ASSIGN_USERS, GET_USER_ASSIGNMENTS } from './gql/queries';
-import { SET_ASSIGNMENTS } from './gql/mutations';
+import { GET_ASSIGN_USERS, GET_USER_ASSIGNMENTS, GET_USER_FMB_STATUS } from './gql/queries';
+import { SET_ASSIGNMENTS, SET_FMB_STATUS } from './gql/mutations';
 import './Assign.css';
 
 const MAX_RESULTS = 50;
@@ -26,13 +27,29 @@ const Assign = () => {
     });
     const current = assignmentsData?.userAssignments;
 
-    const [saveAssignments, { loading: saving }] = useMutation(SET_ASSIGNMENTS);
+    const { data: fmbData, loading: fmbLoading } = useQuery(GET_USER_FMB_STATUS, {
+        variables: { userId: selectedUser?.userId || '' },
+        skip: !selectedUser,
+        fetchPolicy: 'network-only',
+    });
+    const currentFmb = fmbData?.userFmbStatus;
+    const [fmb, setFmb] = useState({ active: false, smallOnly: false });
+
+    const [saveAssignments, { loading: savingAssignments }] = useMutation(SET_ASSIGNMENTS);
+    const [saveFmb, { loading: savingFmb }] = useMutation(SET_FMB_STATUS);
+    const saving = savingAssignments || savingFmb;
 
     useEffect(() => {
         if (current) {
             setValues(Object.fromEntries(ASSIGNMENT_FIELDS.map((f) => [f.key, current[f.key]])));
         }
     }, [current]);
+
+    useEffect(() => {
+        if (currentFmb) {
+            setFmb({ active: currentFmb.active, smallOnly: currentFmb.smallOnly });
+        }
+    }, [currentFmb]);
 
     const setFieldValue = (key, value) => {
         setValues((prev) => ({ ...prev, [key]: value }));
@@ -70,20 +87,40 @@ const Assign = () => {
         setSavedMessage('');
         setSaveError('');
         try {
-            const { data } = await saveAssignments({
-                variables: { userId: selectedUser.userId, ...values },
-                refetchQueries: [{ query: GET_USER_ASSIGNMENTS, variables: { userId: selectedUser.userId } }],
-            });
-            const summary = ASSIGNMENT_FIELDS.map(
-                (f) => `${f.title} ${assignmentLabel(f.key, data.setAssignments[f.key])}`
-            ).join(' and ');
-            setSavedMessage(`Saved: ${selectedUser.fullName} is now ${summary}.`);
+            const messages = [];
+            if (!assignmentsUnchanged) {
+                const { data } = await saveAssignments({
+                    variables: { userId: selectedUser.userId, ...values },
+                    refetchQueries: [{ query: GET_USER_ASSIGNMENTS, variables: { userId: selectedUser.userId } }],
+                });
+                messages.push(
+                    ASSIGNMENT_FIELDS.map((f) => `${f.title} ${assignmentLabel(f.key, data.setAssignments[f.key])}`).join(
+                        ' and '
+                    )
+                );
+            }
+            if (!fmbUnchanged) {
+                const smallOnly = fmb.active && fmb.smallOnly;
+                const { data } = await saveFmb({
+                    variables: { userId: selectedUser.userId, active: fmb.active, smallOnly },
+                    refetchQueries: [{ query: GET_USER_FMB_STATUS, variables: { userId: selectedUser.userId } }],
+                });
+                const { active, smallOnly: small } = data.setFmbStatus;
+                messages.push(`FMB ${active ? (small ? 'Active (Small Only)' : 'Active') : 'Inactive'}`);
+            }
+            setSavedMessage(`Saved: ${selectedUser.fullName} is now ${messages.join(' and ')}.`);
         } catch (err) {
             setSaveError(err.message.replace('GraphQL error: ', '') || 'Could not save. Please try again.');
         }
     };
 
-    const isUnchanged = !!current && ASSIGNMENT_FIELDS.every((f) => values[f.key] === current[f.key]);
+    const assignmentsUnchanged = !!current && ASSIGNMENT_FIELDS.every((f) => values[f.key] === current[f.key]);
+    const fmbUnchanged =
+        !!currentFmb &&
+        fmb.active === currentFmb.active &&
+        (!fmb.active || fmb.smallOnly === currentFmb.smallOnly);
+    const isUnchanged = assignmentsUnchanged && fmbUnchanged;
+    const editorLoading = assignmentsLoading || fmbLoading;
 
     return (
         <>
@@ -145,8 +182,35 @@ const Assign = () => {
                                 </span>
                             </div>
 
+                            <SliderToggle
+                                id="fmbActive"
+                                legend="FMB"
+                                offLabel="Inactive"
+                                onLabel="Active"
+                                checked={fmb.active}
+                                onChange={(active) => {
+                                    setFmb((prev) => ({ ...prev, active }));
+                                    setSavedMessage('');
+                                }}
+                                disabled={editorLoading || saving}
+                            />
+                            {fmb.active && (
+                                <SliderToggle
+                                    id="fmbSmallOnly"
+                                    legend="Small Only"
+                                    offLabel="No"
+                                    onLabel="Yes"
+                                    checked={fmb.smallOnly}
+                                    onChange={(smallOnly) => {
+                                        setFmb((prev) => ({ ...prev, smallOnly }));
+                                        setSavedMessage('');
+                                    }}
+                                    disabled={editorLoading || saving}
+                                />
+                            )}
+
                             {ASSIGNMENT_FIELDS.map((field) => (
-                                <fieldset key={field.key} className="assignOptions" disabled={assignmentsLoading || saving}>
+                                <fieldset key={field.key} className="assignOptions" disabled={editorLoading || saving}>
                                     <legend>{field.title}</legend>
                                     {field.options.map((o) => (
                                         <label
@@ -174,7 +238,7 @@ const Assign = () => {
                                 type="button"
                                 className="btnPrimary"
                                 onClick={handleSave}
-                                disabled={assignmentsLoading || saving || isUnchanged}
+                                disabled={editorLoading || saving || isUnchanged}
                             >
                                 {saving ? 'Saving…' : 'Save'}
                             </button>
